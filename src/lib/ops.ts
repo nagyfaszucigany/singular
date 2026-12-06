@@ -32,7 +32,7 @@ export type AssistOptions = {
   signal?: AbortSignal;
 };
 
-const MAX_PIXELS = 1 << 27;
+const MAX_PIXELS = 1 << 26;
 const MAX_COORD = 1e9;
 const MAX_STAMPS = 200000;
 const BAND_ROWS = 64;
@@ -106,6 +106,12 @@ function throwIfAborted(signal: AbortSignal | undefined): void {
   if (signal !== undefined && signal.aborted) throw new OperationAbortedError();
 }
 
+async function yieldPhase(signal: AbortSignal | undefined): Promise<void> {
+  throwIfAborted(signal);
+  await tick();
+  throwIfAborted(signal);
+}
+
 async function cvCall<T>(
   operation: string,
   signal: AbortSignal | undefined,
@@ -126,8 +132,6 @@ async function cvCall<T>(
     throw new ImagingOperationError(operation, error);
   }
   throwIfAborted(signal);
-  await tick();
-  throwIfAborted(signal);
   return result;
 }
 
@@ -136,6 +140,15 @@ function expectLength(buffer: { readonly length: number }, expected: number, ope
     throw contractViolation(
       operation,
       `Unexpected buffer length ${buffer.length}, expected ${expected}`,
+    );
+  }
+}
+
+function expectMultiple(buffer: { readonly length: number }, unit: number, operation: string): void {
+  if (buffer.length === 0 || buffer.length % unit !== 0) {
+    throw contractViolation(
+      operation,
+      `Unexpected buffer length ${buffer.length}, expected a positive multiple of ${unit}`,
     );
   }
 }
@@ -280,6 +293,41 @@ function binarize(source: ArrayLike<number>, n: number): Uint8Array {
   const out = new Uint8Array(n);
   for (let i = 0; i < n; i += 1) out[i] = (source[i] ?? 0) !== 0 ? 255 : 0;
   return out;
+}
+
+type SeedStats = {
+  hardFg: number;
+  hardBg: number;
+  fgLike: number;
+  bgLike: number;
+};
+
+function seedStats(seeds: Uint8Array): SeedStats {
+  const stats: SeedStats = { hardFg: 0, hardBg: 0, fgLike: 0, bgLike: 0 };
+  for (let i = 0; i < seeds.length; i += 1) {
+    const v = seeds[i];
+    if (v === GC_FGD) {
+      stats.hardFg += 1;
+      stats.fgLike += 1;
+    } else if (v === GC_PR_FGD) {
+      stats.fgLike += 1;
+    } else if (v === GC_BGD) {
+      stats.hardBg += 1;
+      stats.bgLike += 1;
+    } else {
+      stats.bgLike += 1;
+    }
+  }
+  return stats;
+}
+
+function seedsUsable(stats: SeedStats): boolean {
+  return (
+    stats.hardFg > 0 &&
+    stats.hardBg > 0 &&
+    stats.fgLike >= MIN_SEED_SAMPLES &&
+    stats.bgLike >= MIN_SEED_SAMPLES
+  );
 }
 
 function distanceToMask(mask: Uint8Array, w: number, h: number): Float32Array {
@@ -584,10 +632,22 @@ export function computeStrokeMask(entry: Entry, params: StrokeParams): Gray {
       const vx = (seg.bx[s] ?? 0) - ax;
       const vy = (seg.by[s] ?? 0) - ay;
       const len2 = vx * vx + vy * vy;
-      const xs = sx0[s] ?? 0;
-      const xe = sx1[s] ?? 0;
       const ys = Math.max(by0, sy0[s] ?? 0);
       const ye = Math.min(by1, sy1[s] ?? 0);
+      if (ye <= ys) continue;
+      let xs = sx0[s] ?? 0;
+      let xe = sx1[s] ?? 0;
+      if (vy !== 0) {
+        const ta = (ys - reach - ay) / vy;
+        const tb = (ye + reach - ay) / vy;
+        const tlo = clamp01(Math.min(ta, tb));
+        const thi = clamp01(Math.max(ta, tb));
+        const xa = ax + vx * tlo;
+        const xb = ax + vx * thi;
+        xs = Math.max(xs, Math.floor(Math.min(xa, xb) - reach));
+        xe = Math.min(xe, Math.ceil(Math.max(xa, xb) + reach) + 1);
+      }
+      if (xe <= xs) continue;
       for (let y = ys; y < ye; y += 1) {
         const py = y + 0.5;
         const row = (y - by0) * bw - minX;
@@ -674,6 +734,7 @@ export async function assistTapSelection(
     : rgb;
   expectLength(small, sw * sh * 3, "resize");
   const lab = await cvCall("lab conversion", signal, () => cvRgbToLab8(small, sw, sh));
+  expectMultiple(lab, sw * sh, "lab conversion");
   const tol = Math.min(100, Math.max(0, tolerance)) * 0.58;
   const sx = Math.min(sw - 1, Math.max(0, Math.floor(((Math.floor(x) + 0.5) * sw) / W)));
   const sy = Math.min(sh - 1, Math.max(0, Math.floor(((Math.floor(y) + 0.5) * sh) / H)));
@@ -760,10 +821,6 @@ export async function assistBrushSelection(
   const edgeB = y1 < H;
   const edgeWidth = Math.max(1, Math.min(2, Math.floor(Math.min(cw, ch) / 6)));
   const gcMask = new Uint8Array(cw * ch);
-  let hardFg = 0;
-  let hardBg = 0;
-  let fgLike = 0;
-  let bgLike = 0;
   for (let y = 0; y < ch; y += 1) {
     for (let x = 0; x < cw; x += 1) {
       const i = y * cw + x;
@@ -781,26 +838,23 @@ export async function assistBrushSelection(
       }
       if (stroke[i]) v = GC_FGD;
       gcMask[i] = v;
-      if (v === GC_FGD) {
-        hardFg += 1;
-        fgLike += 1;
-      } else if (v === GC_PR_FGD) {
-        fgLike += 1;
-      } else if (v === GC_BGD) {
-        hardBg += 1;
-        bgLike += 1;
-      } else {
-        bgLike += 1;
-      }
     }
   }
-  const usable =
-    hardFg > 0 &&
-    hardBg > 0 &&
-    fgLike >= MIN_SEED_SAMPLES &&
-    bgLike >= MIN_SEED_SAMPLES;
+  let stats = seedStats(gcMask);
+  if (stats.hardBg === 0) {
+    let maxDist = 0;
+    for (let i = 0; i < dist.length; i += 1) {
+      const d = dist[i] ?? 0;
+      if (d < FAR_DISTANCE && d > maxDist) maxDist = d;
+    }
+    const cut = Math.max(0.85 * maxDist, thickness / 2 + 1);
+    for (let i = 0; i < gcMask.length; i += 1) {
+      if (!stroke[i] && (dist[i] ?? 0) >= cut) gcMask[i] = GC_BGD;
+    }
+    stats = seedStats(gcMask);
+  }
   let fg: Uint8Array;
-  if (usable) {
+  if (seedsUsable(stats)) {
     const result = await cvCall("grabcut", signal, () =>
       cvGrabCut(small, cw, ch, gcMask, grabCutIterations(cw * ch)),
     );
@@ -831,13 +885,14 @@ export async function assistBrushSelection(
     const kept = (closed[i] ?? 0) !== 0 && (keep[comps.labels[i] ?? 0] ?? 0) !== 0;
     floats[i] = kept || (stroke[i] ?? 0) !== 0 ? 1 : 0;
   }
-  const up = resized
-    ? await cvCall("resize selection", signal, () => cvResizeF32(floats, cw, ch, ww, wh))
-    : floats;
-  expectLength(up, ww * wh, "resize selection");
-  const sigma = Math.max(0.7, 0.0012 * Math.max(ww, wh));
-  const blurred = await cvCall("blur", signal, () => cvGaussianBlurF32(up, ww, wh, sigma));
-  expectLength(blurred, ww * wh, "blur");
+  const sigmaCrop = Math.max(0.7, 0.0012 * Math.max(ww, wh));
+  const sigma = resized ? Math.max(0.5, sigmaCrop * rs) : sigmaCrop;
+  const blurredLow = await cvCall("blur", signal, () => cvGaussianBlurF32(floats, cw, ch, sigma));
+  expectLength(blurredLow, cw * ch, "blur");
+  const blurred = resized
+    ? await cvCall("resize selection", signal, () => cvResizeF32(blurredLow, cw, ch, ww, wh))
+    : blurredLow;
+  expectLength(blurred, ww * wh, "resize selection");
   const fullStroke = rasterizeStroke(
     ww,
     wh,
@@ -870,7 +925,7 @@ export async function computeRemoveBackgroundMask(
   const scale = Math.min(1, 768 / Math.max(W, H));
   const w = Math.max(1, Math.round(W * scale));
   const h = Math.max(1, Math.round(H * scale));
-  if (Math.min(w, h) < 8) throw new NoSubjectError();
+  if (Math.min(w, h) < 8) throw new InvalidInputError("Image is too small for background removal");
   const total = w * h;
   const resized = w !== W || h !== H;
   const small = resized
@@ -937,11 +992,6 @@ export async function computeRemoveBackgroundMask(
   if (km.centers.length < clusters * 3) {
     throw contractViolation("kmeans", "Center buffer is too small");
   }
-  for (let k = 0; k < clusters * 3; k += 1) {
-    if (!Number.isFinite(km.centers[k] ?? Number.NaN)) {
-      throw contractViolation("kmeans", "Non-finite cluster center");
-    }
-  }
   const counts = new Int32Array(clusters);
   for (let k = 0; k < sampleCount; k += 1) {
     const l = km.labels[k] ?? -1;
@@ -956,17 +1006,23 @@ export async function computeRemoveBackgroundMask(
   }
   const kept: number[] = [];
   for (let k = 0; k < clusters; k += 1) {
-    if ((counts[k] ?? 0) >= 0.1 * sampleCount || k === largest) kept.push(k);
+    if ((counts[k] ?? 0) > 0 && ((counts[k] ?? 0) >= 0.1 * sampleCount || k === largest)) {
+      kept.push(k);
+    }
   }
   const keptCenters = new Float64Array(kept.length * 3);
   for (let j = 0; j < kept.length; j += 1) {
     const k = kept[j] ?? 0;
-    keptCenters[j * 3] = km.centers[k * 3] ?? 0;
-    keptCenters[j * 3 + 1] = km.centers[k * 3 + 1] ?? 0;
-    keptCenters[j * 3 + 2] = km.centers[k * 3 + 2] ?? 0;
+    for (let c = 0; c < 3; c += 1) {
+      const v = km.centers[k * 3 + c] ?? Number.NaN;
+      if (!Number.isFinite(v)) {
+        throw contractViolation("kmeans", "Non-finite cluster center");
+      }
+      keptCenters[j * 3 + c] = v;
+    }
   }
-  await tick();
-  throwIfAborted(signal);
+  if (kept.length === 0) throw contractViolation("kmeans", "No populated cluster");
+  await yieldPhase(signal);
 
   const dist = new Float32Array(total);
   for (let i = 0; i < total; i += 1) {
@@ -1059,6 +1115,7 @@ export async function computeRemoveBackgroundMask(
         candidates += 1;
       }
     }
+    if (candidates === 0) throw new NoSubjectError();
     const values = new Float64Array(candidates);
     let vi = 0;
     for (let i = 0; i < total; i += 1) {
@@ -1067,7 +1124,6 @@ export async function computeRemoveBackgroundMask(
         vi += 1;
       }
     }
-    if (candidates === 0) throw new NoSubjectError();
     const wanted = Math.max(MIN_SEED_SAMPLES, Math.ceil(0.2 * candidates));
     const cutoff = percentile(values, 1 - Math.min(candidates, wanted) / candidates);
     for (let i = 0; i < total; i += 1) {
@@ -1081,32 +1137,7 @@ export async function computeRemoveBackgroundMask(
       }
     }
   }
-  let hardFg = 0;
-  let hardBg = 0;
-  let fgLike = 0;
-  let bgLike = 0;
-  for (let i = 0; i < total; i += 1) {
-    const v = seeds[i];
-    if (v === GC_FGD) {
-      hardFg += 1;
-      fgLike += 1;
-    } else if (v === GC_PR_FGD) {
-      fgLike += 1;
-    } else if (v === GC_BGD) {
-      hardBg += 1;
-      bgLike += 1;
-    } else {
-      bgLike += 1;
-    }
-  }
-  if (
-    hardFg === 0 ||
-    hardBg === 0 ||
-    fgLike < MIN_SEED_SAMPLES ||
-    bgLike < MIN_SEED_SAMPLES
-  ) {
-    throw new NoSubjectError();
-  }
+  if (!seedsUsable(seedStats(seeds))) throw new NoSubjectError();
 
   const grab = await cvCall("grabcut", signal, () =>
     cvGrabCut(small, w, h, seeds, grabCutIterations(total)),
@@ -1179,17 +1210,19 @@ export async function computeRemoveBackgroundMask(
   const alphaInput = new Float32Array(total);
   for (let i = 0; i < total; i += 1) alphaInput[i] = (refined[i] ?? 0) / 255;
   const guidedRadius = Math.max(2, Math.round(0.004 * Math.max(w, h)));
+  await yieldPhase(signal);
   const guided = guidedFilter(guide, alphaInput, w, h, guidedRadius, 0.001);
-  await tick();
-  throwIfAborted(signal);
+  await yieldPhase(signal);
 
   const up = resized
     ? await cvCall("resize alpha", signal, () => cvResizeF32(guided, w, h, W, H))
     : guided;
   expectLength(up, W * H, "resize alpha");
   const sigma = Math.max(0.6, 0.001 * Math.max(W, H));
-  const blurred = await cvCall("blur", signal, () => cvGaussianBlurF32(up, W, H, sigma));
-  expectLength(blurred, W * H, "blur");
+  const smooth = resized
+    ? up
+    : await cvCall("blur", signal, () => cvGaussianBlurF32(up, W, H, sigma));
+  expectLength(smooth, W * H, "blur");
 
   const out = new Uint8Array(W * H);
   let anyBase = false;
@@ -1197,7 +1230,7 @@ export async function computeRemoveBackgroundMask(
   for (let i = 0; i < out.length; i += 1) {
     const base = baseMask[i] ?? 0;
     if (base > 0) anyBase = true;
-    const m = clamp01(((blurred[i] ?? 0) - 0.03) / 0.94);
+    const m = clamp01(((smooth[i] ?? 0) - 0.03) / 0.94);
     const target = toByte((baseAlpha[i] ?? 0) * m);
     const value = Math.min(base, target);
     out[i] = value;
