@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="google" content="nopagereadaloud">
+<meta name="theme-color" content="#0e0e11">
+<title>Image Eraser</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<style>
+:root{
+  --bg-base:#0e0e11;
+  --bg-surface:#1a1a1f;
+  --bg-field:#232329;
+  --bg-card:#2b2b32;
+  --bg-segment-active:#3d3d47;
+  --bg-popover:#202026;
+  --border:#3a3a43;
+  --text-base:#ffffff;
+  --text-secondary:#c9c9d1;
+  --text-muted:#8d8d99;
+  --primary:#8b5cf6;
+  --primary-hover:#9d75f8;
+  --danger:#ff5a5f;
+  --scrim:rgba(0,0,0,.6);
+  --checker-a:#3a3a40;
+  --checker-b:#2c2c31;
+}
+html.light{
+  --bg-base:#f4f4f7;
+  --bg-surface:#ffffff;
+  --bg-field:#ececf1;
+  --bg-card:#e4e4ea;
+  --bg-segment-active:#ffffff;
+  --bg-popover:#ffffff;
+  --border:#cfcfd8;
+  --text-base:#111114;
+  --text-secondary:#3c3c46;
+  --text-muted:#6c6c78;
+  --primary:#7c3aed;
+  --primary-hover:#6d28d9;
+  --danger:#d92d33;
+  --scrim:rgba(0,0,0,.4);
+  --checker-a:#ffffff;
+  --checker-b:#e6e6ea;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html{
+  -webkit-text-size-adjust:none;
+  overscroll-behavior:none;
+  overflow:hidden;
+  height:100vh;
+  height:100dvh;
+  background:var(--bg-base);
+  user-select:none;
+  -webkit-user-select:none;
+  font-family:Inter,"Helvetica Neue",Arial,system-ui,sans-serif;
+  color:var(--text-base);
+}
+body{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  touch-action:pan-y;
+  background:var(--bg-base);
+  color:var(--text-base);
+  font-size:16px;
+  line-height:24px;
+}
+#app{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+button{font-family:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input,select{font-family:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.small{font-size:12px;line-height:16px}
+.label{font-size:14px;line-height:20px}
+.body{font-size:16px;line-height:24px}
+.section-title{font-size:18px;line-height:22px;font-weight:700}
+.muted{color:var(--text-muted)}
+.icon{width:24px;height:24px;display:block;fill:currentColor}
+.icon-sm{width:20px;height:20px;display:block;fill:currentColor}
+.icon-btn{
+  width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:12px;color:var(--text-base);transition:transform .12s ease,background .12s ease;
+}
+.icon-btn:hover{background:var(--bg-field)}
+.icon-btn:active{transform:scale(.96)}
+.icon-btn[disabled]{opacity:.4;pointer-events:none}
+.icon-btn-primary{background:var(--primary);color:#fff;border-radius:12px}
+.icon-btn-primary:hover{background:var(--primary-hover)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:44px;padding:0 16px;border-radius:12px;font-size:16px;line-height:24px;font-weight:600;
+  transition:transform .12s ease,background .12s ease,opacity .12s ease;
+}
+.btn:active{transform:scale(.96)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-outline{border:1px solid var(--border);background:transparent;color:var(--text-base)}
+.btn-outline:hover{background:var(--bg-field)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-block{width:100%}
+.btn-lg{height:48px;font-size:16px}
+.btn-icon-lg{width:40px;height:40px;padding:0;border:1px solid var(--border);border-radius:12px}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:44;display:flex;align-items:center;justify-content:center;padding:16px}
+.dialog{
+  background:var(--bg-surface);border-radius:16px;padding:32px;width:100%;max-width:500px;
+  max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.dialog h2{font-size:18px;line-height:22px;font-weight:700}
+.dialog p{color:var(--text-secondary);font-size:16px;line-height:24px}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.dialog input[type=text]{
+  width:100%;height:44px;border-radius:12px;background:var(--bg-field);border:1px solid var(--border);
+  padding:0 12px;font-size:16px;color:var(--text-base);
+}
+.toast-layer{
+  position:fixed;top:calc(56px + env(safe-area-inset-top) + 8px);left:0;right:0;z-index:54;
+  display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px;
+}
+.toast{
+  background:var(--bg-card);color:var(--text-base);border-radius:12px;padding:10px 16px;
+  font-size:14px;line-height:20px;max-width:420px;text-align:center;
+  box-shadow:0 12px 30px rgba(0,0,0,.4);transition:opacity .25s ease,transform .25s ease;
+}
+.toast.out{opacity:0;transform:translateY(-6px)}
+#start-view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg-base);overflow:auto}
+.start-bar{
+  height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 16px 0;
+  display:flex;align-items:center;flex:0 0 auto;
+}
+.start-bar h1{font-size:18px;line-height:22px;font-weight:700}
+.start-body{width:100%;max-width:720px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:32px}
+.drop-area{
+  border:2px dashed var(--border);border-radius:16px;min-height:220px;padding:32px 16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+  transition:border-color .15s ease,background .15s ease;
+}
+.drop-area.drag{border-color:var(--primary);background:rgba(139,92,246,.12)}
+.drop-area .icon{width:40px;height:40px;color:var(--text-muted)}
+.drop-text{font-size:16px;line-height:24px;color:var(--text-secondary);max-width:320px}
+.drop-hint{font-size:12px;line-height:16px;color:var(--text-muted)}
+.recents{display:flex;flex-direction:column;gap:12px}
+.recents-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.project-card{
+  display:flex;flex-direction:column;gap:6px;background:var(--bg-surface);border-radius:12px;
+  padding:8px;text-align:left;border:1px solid transparent;transition:border-color .15s ease;
+}
+.project-card:hover{border-color:var(--border)}
+.project-thumb{
+  position:relative;width:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;
+  background-color:var(--bg-field);
+  background-image:linear-gradient(45deg,var(--checker-a) 25%,transparent 25%),linear-gradient(-45deg,var(--checker-a) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--checker-a) 75%),linear-gradient(-45deg,transparent 75%,var(--checker-a) 75%);
+  background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;
+  background-color:var(--checker-b);
+}
+.project-thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.project-name{font-size:14px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-meta{font-size:12px;line-height:16px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-row{display:flex;align-items:center;gap:4px}
+.project-row .project-name{flex:1 1 auto;min-width:0}
+.card-trash{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--text-muted);flex:0 0 auto}
+.card-trash:hover{background:var(--bg-field);color:var(--danger)}
+.card-trash .icon{width:18px;height:18px}
+#editor-view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg-base)}
+#editor-header{
+  flex:0 0 auto;height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:30;background:var(--bg-base);
+}
+.header-left{display:flex;justify-content:flex-start}
+.header-center{display:flex;gap:2px;justify-content:center}
+.header-right{display:flex;justify-content:flex-end}
+#workspace{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#viewport{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#image-canvas,#overlay-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#overlay-canvas{touch-action:none;z-index:2}
+.busy{
+  position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:var(--scrim);color:#fff;font-size:14px;line-height:20px;
+}
+.spinner{
+  width:32px;height:32px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fit-btn{
+  position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;
+  width:40px;height:40px;border-radius:50%;background:var(--bg-surface);color:var(--text-base);
+  display:inline-flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.35);
+  border:1px solid var(--border);
+}
+.fit-btn .icon{width:20px;height:20px}
+.reopen-pill{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;
+  height:44px;padding:0 16px;border-radius:999px;background:rgba(139,92,246,.18);color:var(--text-base);
+  display:inline-flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:600;
+  border:1px solid rgba(139,92,246,.4);
+}
+.reopen-pill .icon{width:20px;height:20px}
+.sheet-overlay{position:absolute;inset:0;z-index:33;background:transparent;opacity:0;pointer-events:none}
+.tool-panel{
+  position:absolute;left:0;right:0;bottom:0;z-index:34;background:var(--bg-surface);
+  border-top-left-radius:16px;border-top-right-radius:16px;display:flex;flex-direction:column;
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);overflow:hidden;
+  transition:transform .25s cubic-bezier(.2,.8,.2,1);
+  will-change:transform;
+}
+.sheet-grab{height:24px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.grabber{width:36px;height:4px;border-radius:2px;background:var(--border)}
+.panel-header{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:12px 16px 0;margin-bottom:4px;touch-action:none;
+}
+.panel-header .panel-icon{color:var(--text-secondary);display:flex;margin-right:2px}
+.panel-header h2{font-size:18px;line-height:22px;font-weight:700;color:var(--text-secondary);flex:1 1 auto}
+.panel-body{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+.panel-footer{flex:0 0 auto;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.settings-row{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;margin-bottom:12px}
+.segmented{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bg-field);
+  border-radius:12px;padding:2px;height:36px;
+}
+.seg-item{
+  display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--text-secondary);
+  transition:background .12s ease,color .12s ease;
+}
+.seg-item[aria-selected="true"]{background:var(--bg-segment-active);color:var(--text-base)}
+.seg-item:active{transform:scale(.96)}
+.slider-row{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.slider-label{font-size:14px;line-height:20px;color:var(--text-secondary);min-width:72px;flex:0 0 auto}
+.range-wrap{position:relative;flex:1 1 auto;height:20px;display:flex;align-items:center}
+.range-track{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;background:var(--bg-field);overflow:hidden}
+.range-fill{height:100%;width:100%;background:var(--primary);transform-origin:left center;transition:transform .05s linear}
+input[type=range].slider{
+  -webkit-appearance:none;appearance:none;position:relative;z-index:2;width:100%;height:20px;
+  background:transparent;margin:0;
+}
+input[type=range].slider::-webkit-slider-runnable-track{height:4px;background:transparent;border:0}
+input[type=range].slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;
+  border:0;margin-top:-8px;box-shadow:0 1px 4px rgba(0,0,0,.45);
+}
+input[type=range].slider::-moz-range-track{height:4px;background:transparent;border:0}
+input[type=range].slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.num-field{
+  width:53px;height:40px;flex:0 0 auto;border-radius:8px;background:var(--bg-field);border:1px solid transparent;
+  text-align:center;font-size:14px;line-height:20px;color:var(--text-base);
+}
+.num-field:focus{outline:none;border-color:var(--primary)}
+.chip-row{display:flex;gap:6px;margin-bottom:8px}
+.chip{
+  flex:1 1 0;height:36px;border-radius:10px;background:var(--bg-field);color:var(--text-secondary);
+  font-size:14px;line-height:20px;font-weight:600;border:1px solid transparent;
+}
+.chip[aria-checked="true"]{background:var(--bg-segment-active);color:var(--text-base);border-color:var(--border)}
+.hint{font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:12px}
+.field-label{font-size:12px;line-height:16px;color:var(--text-muted);margin-bottom:6px;display:block}
+.select-trigger{
+  width:100%;min-height:53px;border-radius:12px;background:var(--bg-field);border:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;padding:8px 12px;text-align:left;margin-bottom:12px;
+}
+.select-trigger .select-text{flex:1 1 auto;min-width:0}
+.select-trigger .select-title{font-size:14px;line-height:20px;font-weight:600;display:block}
+.select-trigger .select-sub{font-size:12px;line-height:16px;color:var(--text-muted);display:block}
+.select-trigger .icon{width:20px;height:20px;color:var(--text-muted)}
+.popover{
+  position:fixed;z-index:40;background:var(--bg-popover);border:1px solid var(--border);border-radius:12px;
+  padding:4px;min-width:220px;box-shadow:0 18px 40px rgba(0,0,0,.45);
+}
+.menu-item{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border-radius:8px;
+  font-size:14px;line-height:20px;text-align:left;color:var(--text-base);
+}
+.menu-item:hover{background:var(--bg-field)}
+.menu-item .icon{width:20px;height:20px;color:var(--text-secondary);flex:0 0 auto}
+.menu-item .menu-check{margin-left:auto;color:var(--primary);opacity:0}
+.menu-item[aria-checked="true"] .menu-check{opacity:1}
+.menu-item.danger{color:var(--danger)}
+.menu-item.danger .icon{color:var(--danger)}
+.menu-heading{font-size:12px;line-height:16px;color:var(--text-muted);padding:8px 12px 4px;text-transform:uppercase;letter-spacing:.04em}
+.menu-sep{height:1px;background:var(--border);margin:4px 0}
+.remove-card{
+  background:var(--bg-card);border-radius:12px;padding:16px;margin-bottom:16px;
+  display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;
+}
+.remove-preview{
+  width:108px;height:108px;border-radius:8px;overflow:hidden;background-color:var(--checker-b);
+  background-image:linear-gradient(45deg,var(--checker-a) 25%,transparent 25%),linear-gradient(-45deg,var(--checker-a) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--checker-a) 75%),linear-gradient(-45deg,transparent 75%,var(--checker-a) 75%);
+  background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;
+}
+.remove-preview img{width:100%;height:100%;object-fit:contain;display:block}
+.remove-copy{font-size:14px;line-height:20px;color:var(--text-secondary);margin-bottom:6px}
+.remove-card .btn{min-width:133px}
+.export-panel{
+  position:absolute;z-index:35;background:var(--bg-surface);border-radius:16px;padding:16px;
+  display:flex;flex-direction:column;gap:12px;box-shadow:0 18px 50px rgba(0,0,0,.45);
+  left:8px;right:8px;top:calc(56px + env(safe-area-inset-top) + 8px);
+}
+.export-panel h2{font-size:18px;line-height:22px;font-weight:700}
+.export-dims{font-size:12px;line-height:16px;color:var(--text-muted)}
+.export-row{display:flex;flex-direction:column;gap:6px}
+.export-actions{display:flex;gap:8px}
+.export-actions .btn{flex:1 1 0}
+.color-field{display:flex;align-items:center;gap:8px}
+.color-field input[type=color]{
+  width:44px;height:40px;border-radius:8px;border:1px solid var(--border);background:var(--bg-field);padding:2px;
+}
+.text-field{
+  width:100%;height:44px;border-radius:12px;background:var(--bg-field);border:1px solid var(--border);
+  padding:0 12px;font-size:16px;line-height:24px;color:var(--text-base);
+}
+.text-field:focus{outline:none;border-color:var(--primary)}
+.orientation{
+  position:fixed;inset:0;z-index:39;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:16px;
+}
+.orientation-card{
+  background:var(--bg-surface);border-radius:16px;padding:32px;width:100%;max-width:487px;min-height:196px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
+}
+.orientation-card .icon{width:98px;height:98px;opacity:.49}
+.orientation-card h2{font-size:18px;line-height:22px;font-weight:600}
+.orientation-card p{font-size:16px;line-height:24px;color:var(--text-secondary);max-width:418px;margin-top:8px}
+@media (min-width:840px){
+  .recents-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tool-panel{
+    top:0;bottom:0;left:auto;right:0;width:340px;border-radius:0;border-left:1px solid var(--border);
+    box-shadow:none;
+  }
+  .sheet-grab{display:none}
+  .panel-header{padding-top:16px}
+  .panel-footer{padding-bottom:16px}
+  .export-panel{left:auto;right:16px;width:360px}
+  .reopen-pill{bottom:16px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="start-view">
+    <header class="start-bar"><h1>Image Eraser</h1></header>
+    <div class="start-body">
+      <div id="drop-area" class="drop-area">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9h3.2L12 17.2 7.8 12H11z"/><path d="M4 15h2.4v3.2h11.2V15H20v4.2a1.8 1.8 0 0 1-1.8 1.8H5.8A1.8 1.8 0 0 1 4 19.2z"/></svg>
+        <p class="drop-text">Drop an image here or paste it from the clipboard</p>
+        <button id="upload-btn" class="btn btn-primary" type="button">Upload image</button>
+        <p class="drop-hint">JPEG, PNG, WEBP, HEIC</p>
+      </div>
+      <input id="file-input" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple>
+      <section class="recents">
+        <h2 class="section-title">Recent projects</h2>
+        <div id="recents-grid" class="recents-grid"></div>
+        <p id="recents-empty" class="small muted">No projects yet</p>
+      </section>
+    </div>
+  </section>
+  <section id="editor-view" hidden>
+    <header id="editor-header">
+      <div class="header-left">
+        <button id="home-btn" class="icon-btn" type="button" aria-label="Home">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.4 1.6 11.1h3v10.5h5.7v-6h3.4v6h5.7V11.1h3zm-1.7 19.2v-6h3.4v6z"/></svg>
+        </button>
+      </div>
+      <div class="header-center">
+        <button id="undo-btn" class="icon-btn" type="button" aria-label="Undo button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.4L6.2 6 12 10.6V7a5 5 0 1 1-5 5H4a8 8 0 1 0 8-7z"/></svg>
+        </button>
+        <button id="redo-btn" class="icon-btn" type="button" aria-label="Redo button" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.4L17.8 6 12 10.6V7a5 5 0 1 0 5 5h3a8 8 0 1 1-8-7z"/></svg>
+        </button>
+        <button id="more-btn" class="icon-btn" type="button" aria-label="More">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+        </button>
+      </div>
+      <div class="header-right">
+        <button id="export-btn" class="icon-btn icon-btn-primary" type="button" aria-label="Export" disabled>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2.6h2v8.2h3.1L12 16.4 7.9 10.8H11z"/><path d="M3.6 14.2h3l1.5 2.1h7.8l1.5-2.1h3v4.9a2.3 2.3 0 0 1-2.3 2.3H5.9a2.3 2.3 0 0 1-2.3-2.3z"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="workspace">
+      <div id="viewport">
+        <canvas id="image-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+        <div id="busy-overlay" class="busy" hidden>
+          <div class="spinner"></div>
+          <span id="busy-label">Working…</span>
+        </div>
+        <button id="fit-btn" class="fit-btn" type="button" aria-label="Fit to screen" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3.5h6v2.2h-3.8v3.8H3.5zm11 0h6v6h-2.2V5.7h-3.8zM3.5 14.5h2.2v3.8h3.8v2.2h-6zm14.8 0h2.2v6h-6v-2.2h3.8z"/></svg>
+        </button>
+        <button id="reopen-pill" class="reopen-pill" type="button" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><path d="M7 5.5A2.5 2.5 0 0 1 9.5 3h5A2.5 2.5 0 0 1 17 5.5V12H7z"/><path d="M7 12h10v6.5A2.5 2.5 0 0 1 14.5 21h-5A2.5 2.5 0 0 1 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></g></svg>
+          <span>Erase</span>
+        </button>
+      </div>
+      <div id="sheet-overlay" class="sheet-overlay" aria-label="Bottom sheet overlay"></div>
+      <div id="tool-panel" class="tool-panel" role="dialog" aria-label="Bottom sheet" hidden>
+        <div id="sheet-grab" class="sheet-grab" aria-label="Touch area"><div class="grabber"></div></div>
+        <div id="panel-header" class="panel-header">
+          <span id="panel-icon" class="panel-icon"></span>
+          <h2 id="panel-title">Erase</h2>
+          <button id="panel-close" class="icon-btn" type="button" aria-label="Close">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"/></svg>
+          </button>
+        </div>
+        <div id="panel-body" class="panel-body"></div>
+        <div class="panel-footer"><button id="apply-btn" class="btn btn-primary btn-lg btn-block" type="button">Apply</button></div>
+      </div>
+    </div>
+    <div id="export-panel" class="export-panel" role="dialog" aria-label="Export" hidden></div>
+  </section>
+  <div id="menu-layer"></div>
+  <div id="dialog-layer"></div>
+  <div id="toast-layer" class="toast-layer" role="status" aria-live="polite"></div>
+  <div id="orientation-notice" class="orientation" hidden>
+    <div class="orientation-card">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 1.8h10A2.2 2.2 0 0 1 19.2 4v16a2.2 2.2 0 0 1-2.2 2.2H7A2.2 2.2 0 0 1 4.8 20V4A2.2 2.2 0 0 1 7 1.8zm0 2.4v15.6h10V4.2zm3.6 13.4h2.8v1.6h-2.8z"/></svg>
+      <h2>Rotate your device</h2>
+      <p>The editor works best in portrait orientation. Please rotate your device.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+
+  var ICON = {
+    erase: '<svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-40 12 12)"><path d="M7 5.5A2.5 2.5 0 0 1 9.5 3h5A2.5 2.5 0 0 1 17 5.5V12H7z"/><path d="M7 12h10v6.5A2.5 2.5 0 0 1 14.5 21h-5A2.5 2.5 0 0 1 7 18.5z" fill="none" stroke="currentColor" stroke-width="1.8"/></g></svg>',
+    assist: '<svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6a9.4 9.4 0 0 1 9.4 9.4h-2.3A7.1 7.1 0 0 0 12 4.9z"/><path d="M12 21.4A9.4 9.4 0 0 1 2.6 12h2.3A7.1 7.1 0 0 0 12 19.1z"/><path d="M12 7.4a4.6 4.6 0 0 1 4.6 4.6h-2.2A2.4 2.4 0 0 0 12 9.6z"/><path d="M12 16.6A4.6 4.6 0 0 1 7.4 12h2.2A2.4 2.4 0 0 0 12 14.4z"/><path d="M13.4 13.4 20.6 20.6l-3 .5-1.3 2.5z"/></svg>',
+    restore: '<svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 2.2 21.8 10.4l-6.6 6.6-2.3-2.3z"/><path d="M11.1 13.6 8.8 15.9a3.1 3.1 0 0 0 0 4.4l-.2.2a5 5 0 0 1-7-7l.2-.2a3.1 3.1 0 0 0 4.4 0l2.3-2.3z"/><path d="M2.6 21.4c4.4-1.2 8.4-4 11-7.8l1.6 1.6c-2.9 4.2-7.3 7.1-12.1 8.1z"/></svg>',
+    remove: '<svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.2h18v15.6H3zm2.2 2.2v11.2h13.6V6.4z"/><rect x="6.6" y="8" width="2.4" height="2.4"/><rect x="6.6" y="11.6" width="2.4" height="2.4"/><rect x="6.6" y="15.2" width="2.4" height="2.4"/><path d="M11.4 16.4l3.3-4.6 2.2 2.9 1.4-1.9 2.1 3.6z"/></svg>',
+    invert: '<svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6zm0 2.3v15a7.5 7.5 0 0 0 0-15z"/><path d="M4.4 19.6 19.6 4.4l1.2 1.2L5.6 20.8z"/><path d="M15.6 2.6h5.8v5.8h-2.2V4.8h-3.6z"/><path d="M2.6 15.6h2.2v3.6h3.6v2.2H2.6z"/></svg>',
+    close: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12 19 6.4 17.6 5 12 10.6z"/></svg>',
+    trash: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2.6h6l1 2.2h4.4v2.2H3.6V4.8H8z"/><path d="M5.6 8.4h12.8l-1 11.4a2.2 2.2 0 0 1-2.2 2H8.8a2.2 2.2 0 0 1-2.2-2z"/></svg>',
+    check: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 18.2 3.4 12l1.7-1.7 4.5 4.5 9.3-9.3L20.6 7z"/></svg>',
+    chevron: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.6 5.2 8.8l1.6-1.6 5.2 5.2 5.2-5.2 1.6 1.6z"/></svg>',
+    pencil: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2 16.4 3.8l3.8 3.8L6.8 21H3z"/><path d="M15.2 5 19 8.8l1.4-1.4a2.7 2.7 0 0 0-3.8-3.8z"/></svg>',
+    image: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.4h18v15.2H3zm2.2 2.2v10.8h13.6V6.6z"/><circle cx="8.4" cy="9.6" r="1.6"/><path d="M5.6 17.4 10 12.6l2.8 3.2 2.2-2.4 3.4 4z"/></svg>',
+    reset: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.4V1.2L6.4 5.6 12 10V6.8a5.2 5.2 0 1 1-5.2 5.2H4.4A7.6 7.6 0 1 0 12 4.4z"/></svg>',
+    checker: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2.2 2.2v3.6h3.6V5.2zm5.8 0v3.6h3.6V5.2zm5.8 0v3.6h3.6V5.2zM5.2 11v3.6h3.6V11zm5.8 0v3.6h3.6V11zm5.8 0v3.6h3.6V11zM5.2 16.8v3.6h3.6v-3.6zm5.8 0v3.6h3.6v-3.6zm5.8 0v3.6h3.6v-3.6z"/></svg>',
+    white: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zm2.2 2.2v13.6h13.6V5.2z"/></svg>',
+    black: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z"/></svg>',
+    green: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3z" fill="#00b140"/></svg>'
+  };
+
+  var TABS = {
+    erase: { title: "Erase", icon: ICON.erase },
+    assist: { title: "Assisted", icon: ICON.assist },
+    restore: { title: "Restore", icon: ICON.restore },
+    remove: { title: "Remove background", icon: ICON.remove }
+  };
+
+  var state = {
+    view: "start",
+    projectId: null,
+    project: null,
+    width: 0,
+    height: 0,
+    pixels: null,
+    origAlpha: null,
+    mask: null,
+    workImage: null,
+    workCanvas: null,
+    workCtx: null,
+    fit: { scale: 1, tx: 0, ty: 0 },
+    scale: 1,
+    tx: 0,
+    ty: 0,
+    userMoved: false,
+    panelOpen: false,
+    panelOpenIndex: 0,
+    historyIndex: 0,
+    canUndo: false,
+    canRedo: false,
+    activeTab: "erase",
+    lastTab: "erase",
+    brush: { size: 25, opacity: 100, hardness: 70 },
+    assist: { method: "tap", action: "erase", tolerance: 30, size: 25 },
+    previewBg: "checker",
+    busy: 0,
+    queue: Promise.resolve(),
+    sheetVisible: 0,
+    sheetExpanded: 0,
+    gesture: null,
+    pointers: new Map(),
+    cursor: null,
+    spaceDown: false,
+    exportFormat: "png",
+    exportQuality: 92,
+    exportBg: "#ffffff",
+    exportName: "",
+    canShare: false,
+    menuOpen: false
+  };
+
+  function store(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw);
+    } catch (err) {
+      return fallback;
+    }
+  }
+
+  function persist(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (err) {
+      return;
+    }
+  }
+
+  function loadPrefs() {
+    var brush = store("eraser.brush", null);
+    if (brush && typeof brush === "object") {
+      state.brush.size = clamp(Number(brush.size) || 25, 1, 100);
+      state.brush.opacity = clamp(Number(brush.opacity) || 100, 0, 100);
+      state.brush.hardness = clamp(Number(brush.hardness) || 70, 1, 100);
+    }
+    var assist = store("eraser.assist", null);
+    if (assist && typeof assist === "object") {
+      state.assist.method = assist.method === "brush" ? "brush" : "tap";
+      state.assist.action = assist.action === "restore" ? "restore" : "erase";
+      state.assist.tolerance = clamp(Number(assist.tolerance) || 30, 0, 100);
+      state.assist.size = clamp(Number(assist.size) || 25, 1, 100);
+    }
+    var bg = store("eraser.previewBg", null);
+    if (bg === "checker" || bg === "white" || bg === "black" || bg === "green") state.previewBg = bg;
+  }
+
+  function saveBrush() { persist("eraser.brush", state.brush); }
+  function saveAssist() { persist("eraser.assist", state.assist); }
+  function savePreviewBg() { persist("eraser.previewBg", state.previewBg); }
+
+  function api(path, options) {
+    return fetch(path, options).then(function (res) {
+      if (res.status === 204) return null;
+      return res.text().then(function (text) {
+        var data = null;
+        if (text) {
+          try { data = JSON.parse(text); } catch (err) { data = null; }
+        }
+        if (!res.ok) {
+          var detail = data && data.detail ? String(data.detail) : "Request failed";
+          var error = new Error(detail);
+          error.status = res.status;
+          throw error;
+        }
+        return data;
+      });
+    });
+  }
+
+  function postJson(path, body) {
+    return api(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+  }
+
+  function enqueue(task) {
+    var run = state.queue.then(task, task);
+    state.queue = run.then(function () { return undefined; }, function () { return undefined; });
+    return run;
+  }
+
+  function toast(message) {
+    var layer = $("#toast-layer");
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.setAttribute("role", "status");
+    el.textContent = message;
+    layer.appendChild(el);
+    window.setTimeout(function () {
+      el.classList.add("out");
+      window.setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 260);
+    }, 3500);
+  }
+
+  var dialogState = null;
+
+  function showDialog(options) {
+    return new Promise(function (resolve) {
+      if (dialogState) dialogState.close(false);
+      var layer = $("#dialog-layer");
+      var scrim = document.createElement("div");
+      scrim.className = "scrim";
+      var card = document.createElement("div");
+      card.className = "dialog";
+      card.setAttribute("role", "dialog");
+      card.setAttribute("aria-modal", "true");
+      var title = document.createElement("h2");
+      title.textContent = options.title || "";
+      card.appendChild(title);
+      if (options.text) {
+        var text = document.createElement("p");
+        text.textContent = options.text;
+        card.appendChild(text);
+      }
+      var input = null;
+      if (options.input) {
+        input = document.createElement("input");
+        input.type = "text";
+        input.maxLength = 120;
+        input.value = options.inputValue || "";
+        input.setAttribute("aria-label", options.inputLabel || "Value");
+        card.appendChild(input);
+      }
+      var actions = document.createElement("div");
+      actions.className = "dialog-actions";
+      var buttons = [];
+      var defs = options.actions || [{ label: "OK", value: true, primary: true }];
+      defs.forEach(function (def) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn " + (def.danger ? "btn-danger" : (def.primary ? "btn-primary" : "btn-outline"));
+        btn.textContent = def.label;
+        btn.addEventListener("click", function () {
+          closeDialog(def.value, input ? input.value : undefined);
+        });
+        actions.appendChild(btn);
+        buttons.push(btn);
+      });
+      card.appendChild(actions);
+      scrim.appendChild(card);
+      layer.appendChild(scrim);
+      var previous = document.activeElement;
+      function closeDialog(value, value2) {
+        if (!dialogState) return;
+        dialogState = null;
+        document.removeEventListener("keydown", onKey, true);
+        if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
+        if (previous && previous.focus) previous.focus();
+        resolve({ value: value, input: value2 });
+      }
+      function onKey(event) {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          closeDialog(false, undefined);
+          return;
+        }
+        if (event.key === "Tab") {
+          var focusable = buttons.slice();
+          if (input) focusable.unshift(input);
+          if (focusable.length === 0) return;
+          var index = focusable.indexOf(document.activeElement);
+          if (event.shiftKey) {
+            if (index <= 0) { event.preventDefault(); focusable[focusable.length - 1].focus(); }
+          } else if (index === focusable.length - 1 || index === -1) {
+            event.preventDefault();
+            focusable[0].focus();
+          }
+        }
+      }
+      document.addEventListener("keydown", onKey, true);
+      dialogState = { close: closeDialog };
+      if (input) input.focus(); else if (buttons.length) buttons[0].focus();
+    });
+  }
+
+  function setBusy(label) {
+    state.busy += 1;
+    $("#busy-label").textContent = label || "Working…";
+    $("#busy-overlay").hidden = false;
+    $("#workspace").setAttribute("aria-busy", "true");
+  }
+
+  function clearBusy() {
+    state.busy = Math.max(0, state.busy - 1);
+    if (state.busy === 0) {
+      $("#busy-overlay").hidden = true;
+      $("#workspace").removeAttribute("aria-busy");
+      updateHistoryButtons();
+      updateExportAvailability();
+    }
+  }
+
+  function applyTheme() {
+    var light = window.matchMedia("(prefers-color-scheme: light)").matches;
+    document.documentElement.className = light ? "light" : "dark";
+  }
+
+  function updateOrientation() {
+    var coarse = window.matchMedia("(pointer: coarse)").matches;
+    var show = coarse && window.innerWidth > window.innerHeight && window.innerHeight < 500;
+    $("#orientation-notice").hidden = !show;
+  }
+
+  function relativeTime(ms) {
+    var diff = Date.now() - ms;
+    if (diff < 60000) return "just now";
+    var mins = Math.floor(diff / 60000);
+    if (mins < 60) return mins + " min ago";
+    var hours = Math.floor(mins / 60);
+    if (hours < 24) return hours + " h ago";
+    var days = Math.floor(hours / 24);
+    if (days < 30) return days + " d ago";
+    return new Date(ms).toLocaleDateString();
+  }
+
+  function renderRecents(list) {
+    var grid = $("#recents-grid");
+    var empty = $("#recents-empty");
+    grid.innerHTML = "";
+    if (!list || list.length === 0) {
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    list.forEach(function (project) {
+      var card = document.createElement("div");
+      card.className = "project-card";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      var thumb = document.createElement("div");
+      thumb.className = "project-thumb";
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = "/api/projects/" + project.id + "/thumbnail";
+      thumb.appendChild(img);
+      var row = document.createElement("div");
+      row.className = "project-row";
+      var name = document.createElement("div");
+      name.className = "project-name";
+      name.textContent = project.name;
+      var trash = document.createElement("button");
+      trash.type = "button";
+      trash.className = "card-trash";
+      trash.setAttribute("aria-label", "Delete project");
+      trash.innerHTML = ICON.trash;
+      trash.addEventListener("click", function (event) {
+        event.stopPropagation();
+        confirmDelete(project);
+      });
+      row.appendChild(name);
+      row.appendChild(trash);
+      var meta = document.createElement("div");
+      meta.className = "project-meta";
+      meta.textContent = project.width + " × " + project.height + " px · " + relativeTime(project.updatedAt);
+      card.appendChild(thumb);
+      card.appendChild(row);
+      card.appendChild(meta);
+      function open() { openProject(project.id, true); }
+      card.addEventListener("click", open);
+      card.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          open();
+        }
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function loadRecents() {
+    return api("/api/projects").then(function (list) {
+      renderRecents(list || []);
+    }).catch(function (err) {
+      toast(err.message || "Could not load projects");
+    });
+  }
+
+  function confirmDelete(project) {
+    showDialog({
+      title: "Delete this project?",
+      text: "This permanently removes the project and its edit history.",
+      actions: [
+        { label: "Cancel", value: false },
+        { label: "Delete", value: true, danger: true }
+      ]
+    }).then(function (result) {
+      if (!result.value) return;
+      api("/api/projects/" + project.id, { method: "DELETE" }).then(function () {
+        toast("Project deleted");
+        loadRecents();
+      }).catch(function (err) {
+        toast(err.message || "Delete failed");
+      });
+    });
+  }
+
+  function isImageFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.indexOf("image/") === 0) return true;
+    return /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name || "");
+  }
+
+  function uploadFiles(files) {
+    var list = Array.prototype.slice.call(files || []);
+    var images = list.filter(isImageFile);
+    if (images.length === 0) {
+      if (list.length > 0) toast("Unsupported file");
+      return Promise.resolve();
+    }
+    setBusy("Uploading…");
+    var first = null;
+    var chain = Promise.resolve();
+    images.forEach(function (file) {
+      chain = chain.then(function () {
+        var form = new FormData();
+        form.append("file", file, file.name || "image");
+        return api("/api/projects", { method: "POST", body: form }).then(function (summary) {
+          if (!first) first = summary;
+          return summary;
+        });
+      });
+    });
+    return chain.then(function () {
+      clearBusy();
+      loadRecents();
+      if (first) openProject(first.id, true);
+    }).catch(function (err) {
+      clearBusy();
+      toast(err.message || "Upload failed");
+      loadRecents();
+    });
+  }
+
+  function setDocumentTitle() {
+    var name = state.project && state.project.name ? state.project.name : "Untitled Project";
+    document.title = state.view === "editor" ? name + " | Image Eraser" : "Image Eraser";
+  }
+
+  function showStart() {
+    state.view = "start";
+    state.projectId = null;
+    $("#editor-view").hidden = true;
+    $("#start-view").hidden = false;
+    setDocumentTitle();
+    loadRecents();
+  }
+
+  function showEditor() {
+    state.view = "editor";
+    $("#start-view").hidden = true;
+    $("#editor-view").hidden = false;
+    setDocumentTitle();
+  }
+
+  function isWide() {
+    return window.matchMedia("(min-width: 840px)").matches;
+  }
+
+  function isBrushTool() {
+    return state.activeTab === "erase" || state.activeTab === "restore" || (state.activeTab === "assist" && state.assist.method === "brush");
+  }
+
+  function activeSize() {
+    return state.activeTab === "assist" ? state.assist.size : state.brush.size;
+  }
+
+  function activeMode() {
+    if (state.activeTab === "restore") return "restore";
+    if (state.activeTab === "assist") return state.assist.action;
+    return "erase";
+  }
+
+  function loadMaskPixels(index) {
+    var url = "/api/projects/" + state.projectId + "/mask";
+    if (index !== null && index !== undefined) url += "?index=" + index;
+    return fetch(url).then(function (res) {
+      if (!res.ok) throw new Error("Could not load the mask");
+      return res.blob();
+    }).then(function (blob) {
+      return createImageBitmap(blob);
+    }).then(function (bitmap) {
+      var canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0);
+      var data = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      var out = new Uint8ClampedArray(bitmap.width * bitmap.height);
+      for (var i = 0; i < out.length; i += 1) out[i] = data[i * 4];
+      bitmap.close();
+      return out;
+    });
+  }
+
+  function buildWork() {
+    var W = state.width;
+    var H = state.height;
+    var copy = new Uint8ClampedArray(state.pixels.length);
+    copy.set(state.pixels);
+    for (var i = 0; i < W * H; i += 1) copy[i * 4 + 3] = state.mask[i];
+    state.workImage = new ImageData(copy, W, H);
+    if (!state.workCanvas) {
+      state.workCanvas = document.createElement("canvas");
+      state.workCtx = state.workCanvas.getContext("2d", { willReadFrequently: true });
+    }
+    state.workCanvas.width = W;
+    state.workCanvas.height = H;
+    state.workCtx.putImageData(state.workImage, 0, 0);
+    updateRemovePreview();
+    scheduleRender();
+  }
+
+  function refreshMask() {
+    return loadMaskPixels(null).then(function (mask) {
+      state.mask = mask;
+      if (state.workImage) {
+        var data = state.workImage.data;
+        for (var i = 0; i < mask.length; i += 1) data[i * 4 + 3] = mask[i];
+        state.workCtx.putImageData(state.workImage, 0, 0);
+      }
+      updateRemovePreview();
+      scheduleRender();
+    });
+  }
+
+  function updateRemovePreview() {
+    var img = $("#remove-preview-img");
+    if (img && state.projectId) {
+      img.src = "/api/projects/" + state.projectId + "/thumbnail?t=" + Date.now();
+    }
+  }
+
+  function updateHistoryButtons() {
+    $("#undo-btn").disabled = !state.canUndo || state.busy > 0;
+    $("#redo-btn").disabled = !state.canRedo || state.busy > 0;
+  }
+
+  function updateExportAvailability() {
+    var ready = state.view === "editor" && !!state.projectId && !state.panelOpen && state.busy === 0;
+    $("#export-btn").disabled = !ready;
+  }
+
+  function applySummary(summary) {
+    if (!summary) return;
+    state.project = summary;
+    state.historyIndex = summary.historyIndex;
+    state.canUndo = summary.canUndo;
+    state.canRedo = summary.canRedo;
+    updateHistoryButtons();
+    updateExportAvailability();
+    setDocumentTitle();
+  }
+
+  function openProject(id, push) {
+    if (state.loading) return Promise.resolve();
+    state.loading = true;
+    setBusy("Loading…");
+    var summaryPromise = api("/api/projects/" + id);
+    var sourcePromise = fetch("/api/projects/" + id + "/source").then(function (res) {
+      if (!res.ok) {
+        var err = new Error("Project not found");
+        err.status = res.status;
+        throw err;
+      }
+      return res.blob();
+    }).then(function (blob) {
+      return createImageBitmap(blob);
+    });
+    return Promise.all([summaryPromise, sourcePromise]).then(function (results) {
+      var summary = results[0];
+      var bitmap = results[1];
+      state.projectId = id;
+      state.project = summary;
+      state.width = bitmap.width;
+      state.height = bitmap.height;
+      var canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      var ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0);
+      var imageData = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+      bitmap.close();
+      state.pixels = imageData.data;
+      return Promise.all([loadMaskPixels(0), loadMaskPixels(null)]).then(function (masks) {
+        state.origAlpha = masks[0];
+        state.mask = masks[1];
+        state.historyIndex = summary.historyIndex;
+        state.canUndo = summary.canUndo;
+        state.canRedo = summary.canRedo;
+        state.panelOpenIndex = summary.historyIndex;
+        state.activeTab = "erase";
+        state.lastTab = "erase";
+        state.exportName = summary.name;
+        state.exportFormat = "png";
+        state.exportQuality = 92;
+        state.exportBg = "#ffffff";
+        buildWork();
+        showEditor();
+        openPanel("erase", false);
+        resizeCanvases();
+        applyFit();
+        updateHistoryButtons();
+        updateExportAvailability();
+        setDocumentTitle();
+        clearBusy();
+        state.loading = false;
+        var url = "/editor?mode=erase&projectId=" + encodeURIComponent(id);
+        if (push) {
+          if (window.location.pathname + window.location.search !== url) {
+            window.history.pushState({ projectId: id }, "", url);
+          }
+        } else {
+          window.history.replaceState({ projectId: id }, "", url);
+        }
+      });
+    }).catch(function (err) {
+      clearBusy();
+      state.loading = false;
+      var notFound = err && err.status === 404;
+      showDialog({
+        title: notFound ? "Project not found" : "Could not open project",
+        text: notFound ? "This project is no longer available." : (err && err.message ? err.message : "Something went wrong."),
+        actions: [{ label: "OK", value: true, primary: true }]
+      }).then(function () {
+        window.history.replaceState({}, "", "/");
+        showStart();
+      });
+    });
+  }
+
+  var dpr = 1;
+  var rafPending = false;
+  var checkerPattern = null;
+
+  function scheduleRender() {
+    if (rafPending) return;
+    rafPending = true;
+    window.requestAnimationFrame(function () {
+      rafPending = false;
+      render();
+    });
+  }
+
+  function makeChecker(ctx) {
+    var tile = document.createElement("canvas");
+    tile.width = 16;
+    tile.height = 16;
+    var tctx = tile.getContext("2d");
+    var dark = getComputedStyle(document.documentElement).getPropertyValue("--checker-a").trim() || "#3a3a40";
+    var light = getComputedStyle(document.documentElement).getPropertyValue("--checker-b").trim() || "#2c2c31";
+    tctx.fillStyle = light;
+    tctx.fillRect(0, 0, 16, 16);
+    tctx.fillStyle = dark;
+    tctx.fillRect(0, 0, 8, 8);
+    tctx.fillRect(8, 8, 8, 8);
+    return ctx.createPattern(tile, "repeat");
+  }
+
+  function resizeCanvases() {
+    var vp = $("#viewport");
+    var w = Math.max(1, vp.clientWidth);
+    var h = Math.max(1, vp.clientHeight);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    ["image-canvas", "overlay-canvas"].forEach(function (id) {
+      var canvas = $("#" + id);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    });
+    scheduleRender();
+  }
+
+  function render() {
+    var canvas = $("#image-canvas");
+    var ctx = canvas.getContext("2d");
+    var vp = $("#viewport");
+    var w = vp.clientWidth;
+    var h = vp.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!state.width || !state.workCanvas) {
+      drawOverlay();
+      return;
+    }
+    var dw = state.width * state.scale;
+    var dh = state.height * state.scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(state.tx, state.ty, dw, dh);
+    ctx.clip();
+    if (state.previewBg === "checker") {
+      if (!checkerPattern) checkerPattern = makeChecker(ctx);
+      ctx.fillStyle = checkerPattern;
+      ctx.fillRect(state.tx, state.ty, dw, dh);
+    } else {
+      ctx.fillStyle = state.previewBg === "white" ? "#ffffff" : (state.previewBg === "black" ? "#000000" : "#00b140");
+      ctx.fillRect(state.tx, state.ty, dw, dh);
+    }
+    ctx.restore();
+    ctx.imageSmoothingEnabled = state.scale < 3;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(state.workCanvas, state.tx, state.ty, dw, dh);
+    drawOverlay();
+  }
+
+  function drawOverlay() {
+    var canvas = $("#overlay-canvas");
+    var ctx = canvas.getContext("2d");
+    var vp = $("#viewport");
+    var w = vp.clientWidth;
+    var h = vp.clientHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    var g = state.gesture;
+    if (g && g.type === "assist" && g.points.length > 0) {
+      var size = Math.max(1, state.assist.size);
+      ctx.strokeStyle = "rgba(139,92,246,.45)";
+      ctx.fillStyle = "rgba(139,92,246,.45)";
+      ctx.lineWidth = size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (g.points.length === 1) {
+        var p0 = g.points[0];
+        ctx.beginPath();
+        ctx.arc(p0[0] * state.scale + state.tx, p0[1] * state.scale + state.ty, size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        g.points.forEach(function (p, i) {
+          var sx = p[0] * state.scale + state.tx;
+          var sy = p[1] * state.scale + state.ty;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+      }
+    }
+    if (state.cursor && state.cursor.visible && isBrushTool() && state.view === "editor") {
+      var radius = activeSize() / 2;
+      var x = state.cursor.x;
+      var y = state.cursor.y;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = state.activeTab === "erase" ? "rgba(255,255,255,.12)" : "rgba(139,92,246,.18)";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(0,0,0,.6)";
+      ctx.stroke();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+      var hardness = state.activeTab === "assist" ? 70 : state.brush.hardness;
+      var inner = radius * (hardness / 100);
+      if (inner > 1.5) {
+        ctx.beginPath();
+        ctx.arc(x, y, inner, 0, Math.PI * 2);
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(255,255,255,.8)";
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+  }
+
+  function computeFit() {
+    var vp = $("#viewport");
+    var availW = Math.max(80, vp.clientWidth);
+    var availH = Math.max(80, vp.clientHeight);
+    if (isWide() && state.panelOpen) availW = Math.max(80, availW - 340);
+    if (!isWide() && state.panelOpen) availH = Math.max(80, availH - state.sheetVisible);
+    var scale = 0.92 * Math.min(availW / state.width, availH / state.height);
+    var tx = (availW - state.width * scale) / 2;
+    var ty = (availH - state.height * scale) / 2;
+    return { scale: scale, tx: tx, ty: ty };
+  }
+
+  function applyFit() {
+    state.fit = computeFit();
+    state.scale = state.fit.scale;
+    state.tx = state.fit.tx;
+    state.ty = state.fit.ty;
+    state.userMoved = false;
+    applyView();
+  }
+
+  function applyView() {
+    var vp = $("#viewport");
+    vp.style.setProperty("--canvas-x", state.tx + "px");
+    vp.style.setProperty("--canvas-y", state.ty + "px");
+    vp.style.setProperty("--zoom-val", String(state.fit.scale ? state.scale / state.fit.scale : 1));
+    var differs = Math.abs(state.scale - state.fit.scale) > 0.0005 ||
+      Math.abs(state.tx - state.fit.tx) > 0.5 ||
+      Math.abs(state.ty - state.fit.ty) > 0.5;
+    $("#fit-btn").hidden = !differs;
+    scheduleRender();
+  }
+
+  function clampView() {
+    var vp = $("#viewport");
+    var w = vp.clientWidth;
+    var h = vp.clientHeight;
+    var dw = state.width * state.scale;
+    var dh = state.height * state.scale;
+    state.tx = clamp(state.tx, 64 - dw, w - 64);
+    state.ty = clamp(state.ty, 64 - dh, h - 64);
+  }
+
+  function zoomAt(cx, cy, factor) {
+    if (!state.width) return;
+    var minScale = 0.5 * state.fit.scale;
+    var maxScale = Math.max(minScale, 48);
+    var next = clamp(state.scale * factor, minScale, maxScale);
+    if (Math.abs(next - state.scale) < 0.00001) return;
+    var ix = (cx - state.tx) / state.scale;
+    var iy = (cy - state.ty) / state.scale;
+    state.scale = next;
+    state.tx = cx - ix * next;
+    state.ty = cy - iy * next;
+    state.userMoved = true;
+    clampView();
+    applyView();
+  }
+
+  function refitIfIdle() {
+    if (!state.userMoved) applyFit();
+    else applyView();
+  }
+
+  var sliderUpdaters = {};
+  var popoverEl = null;
+  var popoverCleanup = null;
+
+  function closePopover() {
+    if (popoverCleanup) {
+      popoverCleanup();
+      popoverCleanup = null;
+    }
+    if (popoverEl && popoverEl.parentNode) popoverEl.parentNode.removeChild(popoverEl);
+    popoverEl = null;
+  }
+
+  function openPopover(anchor, items, onPick, align) {
+    closePopover();
+    var pop = document.createElement("div");
+    pop.className = "popover";
+    pop.setAttribute("role", "menu");
+    items.forEach(function (item) {
+      if (item.heading) {
+        var head = document.createElement("div");
+        head.className = "menu-heading";
+        head.textContent = item.heading;
+        pop.appendChild(head);
+        return;
+      }
+      if (item.sep) {
+        var sep = document.createElement("div");
+        sep.className = "menu-sep";
+        pop.appendChild(sep);
+        return;
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "menu-item" + (item.danger ? " danger" : "");
+      btn.setAttribute("role", "menuitemradio");
+      btn.setAttribute("aria-checked", item.checked ? "true" : "false");
+      if (item.icon) {
+        var iconWrap = document.createElement("span");
+        iconWrap.innerHTML = item.icon;
+        btn.appendChild(iconWrap);
+      }
+      var text = document.createElement("span");
+      text.textContent = item.label;
+      btn.appendChild(text);
+      var check = document.createElement("span");
+      check.className = "menu-check";
+      check.innerHTML = ICON.check;
+      btn.appendChild(check);
+      btn.addEventListener("click", function () {
+        closePopover();
+        onPick(item.value);
+      });
+      pop.appendChild(btn);
+    });
+    document.body.appendChild(pop);
+    popoverEl = pop;
+    var rect = anchor.getBoundingClientRect();
+    var width = pop.offsetWidth;
+    var height = pop.offsetHeight;
+    var left = align === "right" ? rect.right - width : rect.left;
+    left = clamp(left, 8, window.innerWidth - width - 8);
+    var top = rect.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 6);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    function onDocDown(event) {
+      if (popoverEl && !popoverEl.contains(event.target) && !anchor.contains(event.target)) closePopover();
+    }
+    function onDocKey(event) {
+      if (event.key === "Escape") {
+        closePopover();
+        event.stopPropagation();
+      }
+    }
+    popoverCleanup = function () {
+      document.removeEventListener("pointerdown", onDocDown, true);
+      document.removeEventListener("keydown", onDocKey, true);
+    };
+    document.addEventListener("pointerdown", onDocDown, true);
+    document.addEventListener("keydown", onDocKey, true);
+  }
+
+  function buildSlider(id, label, min, max, value, ariaLabel, onChange) {
+    var row = document.createElement("div");
+    row.className = "slider-row";
+    var lab = document.createElement("label");
+    lab.className = "slider-label";
+    lab.setAttribute("for", id);
+    lab.textContent = label;
+    var wrap = document.createElement("div");
+    wrap.className = "range-wrap";
+    var track = document.createElement("div");
+    track.className = "range-track";
+    var fill = document.createElement("div");
+    fill.className = "range-fill";
+    track.appendChild(fill);
+    var range = document.createElement("input");
+    range.type = "range";
+    range.className = "slider";
+    range.id = id;
+    range.min = String(min);
+    range.max = String(max);
+    range.step = "1";
+    range.value = String(value);
+    range.setAttribute("aria-label", ariaLabel);
+    range.setAttribute("aria-valuetext", String(value));
+    var num = document.createElement("input");
+    num.type = "text";
+    num.className = "num-field";
+    num.inputMode = "numeric";
+    num.value = String(value);
+    num.setAttribute("aria-label", ariaLabel + " value");
+    wrap.appendChild(track);
+    wrap.appendChild(range);
+    row.appendChild(lab);
+    row.appendChild(wrap);
+    row.appendChild(num);
+    function apply(next, fromNumber) {
+      var v = clamp(Math.round(Number(next) || min), min, max);
+      range.value = String(v);
+      if (!fromNumber) num.value = String(v);
+      var pct = max === min ? 0 : (v - min) / (max - min) * 100;
+      fill.style.transform = "translateX(-" + (100 - pct) + "%)";
+      range.setAttribute("aria-valuetext", String(v));
+      if (onChange) onChange(v);
+    }
+    function commit() {
+      var raw = num.value.replace(/[^0-9]/g, "");
+      if (raw === "") {
+        num.value = range.value;
+        return;
+      }
+      apply(Number(raw), false);
+    }
+    range.addEventListener("input", function () { apply(range.value, false); });
+    num.addEventListener("focus", function () { num.select(); });
+    num.addEventListener("blur", commit);
+    num.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        commit();
+        num.blur();
+      } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        var base = Number(num.value);
+        if (!isFinite(base)) base = Number(range.value);
+        var delta = (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 10 : 1);
+        apply(base + delta, true);
+      }
+    });
+    apply(value, false);
+    sliderUpdaters[id] = apply;
+    return row;
+  }
+
+  function buildSettingsRow() {
+    var row = document.createElement("div");
+    row.className = "settings-row";
+    var seg = document.createElement("div");
+    seg.className = "segmented";
+    seg.setAttribute("role", "tablist");
+    seg.setAttribute("aria-label", "Tool");
+    Object.keys(TABS).forEach(function (key) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seg-item";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", state.activeTab === key ? "true" : "false");
+      btn.setAttribute("aria-label", TABS[key].title);
+      btn.title = TABS[key].title;
+      btn.innerHTML = TABS[key].icon;
+      btn.addEventListener("click", function () { setPanelTab(key); });
+      seg.appendChild(btn);
+    });
+    var invert = document.createElement("button");
+    invert.type = "button";
+    invert.className = "btn btn-outline btn-icon-lg";
+    invert.setAttribute("aria-label", "Invert");
+    invert.innerHTML = ICON.invert;
+    invert.addEventListener("click", runInvert);
+    row.appendChild(seg);
+    row.appendChild(invert);
+    return row;
+  }
+
+  function buildBrushTab() {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(buildSettingsRow());
+    var wrap = document.createElement("div");
+    wrap.style.marginTop = "16px";
+    wrap.appendChild(buildSlider("brush-size", "Size", 1, 100, state.brush.size, "Size", function (v) {
+      state.brush.size = v;
+      saveBrush();
+      scheduleRender();
+    }));
+    wrap.appendChild(buildSlider("brush-opacity", "Opacity", 0, 100, state.brush.opacity, "Opacity", function (v) {
+      state.brush.opacity = v;
+      saveBrush();
+    }));
+    wrap.appendChild(buildSlider("brush-hardness", "Hardness", 1, 100, state.brush.hardness, "Hardness", function (v) {
+      state.brush.hardness = v;
+      saveBrush();
+      scheduleRender();
+    }));
+    frag.appendChild(wrap);
+    return frag;
+  }
+
+  function buildAssistTab() {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(buildSettingsRow());
+    var wrap = document.createElement("div");
+    wrap.style.marginTop = "16px";
+    var chips = document.createElement("div");
+    chips.className = "chip-row";
+    chips.setAttribute("role", "radiogroup");
+    chips.setAttribute("aria-label", "Assist method");
+    [["tap", "Tap"], ["brush", "Brush"]].forEach(function (pair) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "chip";
+      chip.setAttribute("role", "radio");
+      chip.setAttribute("aria-checked", state.assist.method === pair[0] ? "true" : "false");
+      chip.textContent = pair[1];
+      chip.addEventListener("click", function () {
+        state.assist.method = pair[0];
+        saveAssist();
+        renderPanel();
+      });
+      chips.appendChild(chip);
+    });
+    wrap.appendChild(chips);
+    var hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = state.assist.method === "tap"
+      ? "Tap an area to select similar colors."
+      : "Paint over the area you want to select.";
+    wrap.appendChild(hint);
+    var label = document.createElement("span");
+    label.className = "field-label";
+    label.textContent = "Action";
+    wrap.appendChild(label);
+    var titles = {
+      erase: ["Erase", "Remove the selected area"],
+      restore: ["Restore", "Bring back the selected area"]
+    };
+    var trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "select-trigger";
+    trigger.innerHTML = '<span class="select-text"><span class="select-title">' + titles[state.assist.action][0] +
+      '</span><span class="select-sub">' + titles[state.assist.action][1] + "</span></span>" + ICON.chevron;
+    trigger.addEventListener("click", function () {
+      openPopover(trigger, [
+        { label: "Erase", value: "erase", checked: state.assist.action === "erase" },
+        { label: "Restore", value: "restore", checked: state.assist.action === "restore" }
+      ], function (value) {
+        state.assist.action = value;
+        saveAssist();
+        renderPanel();
+      }, "left");
+    });
+    wrap.appendChild(trigger);
+    if (state.assist.method === "tap") {
+      wrap.appendChild(buildSlider("assist-tolerance", "Tolerance", 0, 100, state.assist.tolerance, "Tolerance", function (v) {
+        state.assist.tolerance = v;
+        saveAssist();
+      }));
+    } else {
+      wrap.appendChild(buildSlider("assist-size", "Size", 1, 100, state.assist.size, "Size", function (v) {
+        state.assist.size = v;
+        saveAssist();
+        scheduleRender();
+      }));
+    }
+    frag.appendChild(wrap);
+    return frag;
+  }
+
+  function buildRemoveTab() {
+    var frag = document.createDocumentFragment();
+    frag.appendChild(buildSettingsRow());
+    var card = document.createElement("div");
+    card.className = "remove-card";
+    var preview = document.createElement("div");
+    preview.className = "remove-preview";
+    var img = document.createElement("img");
+    img.id = "remove-preview-img";
+    img.alt = "";
+    if (state.projectId) img.src = "/api/projects/" + state.projectId + "/thumbnail";
+    preview.appendChild(img);
+    var col = document.createElement("div");
+    var copy = document.createElement("p");
+    copy.className = "remove-copy";
+    copy.textContent = "Detect the main subject and remove everything else.";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn-primary";
+    btn.id = "remove-bg-btn";
+    btn.textContent = "Remove background";
+    btn.addEventListener("click", runRemoveBackground);
+    col.appendChild(copy);
+    col.appendChild(btn);
+    card.appendChild(preview);
+    card.appendChild(col);
+    frag.appendChild(card);
+    return frag;
+  }
+
+  function renderPanel() {
+    var tab = TABS[state.activeTab] ? state.activeTab : "erase";
+    state.activeTab = tab;
+    $("#panel-icon").innerHTML = TABS[tab].icon;
+    $("#panel-title").textContent = TABS[tab].title;
+    var body = $("#panel-body");
+    body.innerHTML = "";
+    sliderUpdaters = {};
+    var frag;
+    if (tab === "assist") frag = buildAssistTab();
+    else if (tab === "remove") frag = buildRemoveTab();
+    else frag = buildBrushTab();
+    body.appendChild(frag);
+    measureSheet();
+    updateReopenPill();
+  }
+
+  function sheetSnaps() {
+    var list = [64, 225, Math.round(state.sheetExpanded)];
+    var out = [];
+    list.forEach(function (v) {
+      if (v > 0 && v <= state.sheetExpanded + 1 && out.indexOf(v) === -1) out.push(v);
+    });
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+
+  function measureSheet() {
+    if (isWide()) {
+      state.sheetExpanded = 0;
+      var widePanel = $("#tool-panel");
+      widePanel.style.height = "";
+      $("#panel-body").style.maxHeight = "";
+      return;
+    }
+    var body = $("#panel-body");
+    var headerH = $("#panel-header").offsetHeight;
+    var footerH = $(".panel-footer").offsetHeight;
+    var workspaceH = $("#workspace").clientHeight;
+    var expanded = Math.min(headerH + body.scrollHeight + footerH, Math.round(workspaceH * 0.6));
+    expanded = Math.max(140, expanded);
+    state.sheetExpanded = expanded;
+    var panel = $("#tool-panel");
+    panel.style.height = expanded + "px";
+    body.style.maxHeight = Math.max(40, expanded - headerH - footerH) + "px";
+  }
+
+  function setSheetVisible(value, animate, refit) {
+    var panel = $("#tool-panel");
+    if (isWide()) {
+      panel.style.transform = state.panelOpen ? "translateX(0)" : "translateX(100%)";
+      state.sheetVisible = 0;
+      return;
+    }
+    var expanded = state.sheetExpanded || panel.offsetHeight;
+    var visible = clamp(value, 0, expanded);
+    state.sheetVisible = visible;
+    panel.style.transition = animate === false ? "none" : "transform .25s cubic-bezier(.2,.8,.2,1)";
+    panel.style.transform = "translateY(" + (expanded - visible) + "px)";
+    if (refit) refitIfIdle();
+  }
+
+  function updateReopenPill() {
+    var pill = $("#reopen-pill");
+    var show = state.view === "editor" && !state.panelOpen;
+    pill.hidden = !show;
+    if (show) {
+      var label = TABS[state.lastTab] ? TABS[state.lastTab].title : "Erase";
+      var span = pill.querySelector("span");
+      if (span) span.textContent = label;
+    }
+  }
+
+  function openPanel(tab, animate) {
+    state.panelOpen = true;
+    if (tab) {
+      state.activeTab = tab;
+      state.lastTab = tab;
+    }
+    state.panelOpenIndex = state.historyIndex;
+    renderPanel();
+    $("#tool-panel").hidden = false;
+    measureSheet();
+    var target = Math.min(225, state.sheetExpanded);
+    setSheetVisible(target, animate !== false, true);
+    updateReopenPill();
+    updateExportAvailability();
+    updateHistoryButtons();
+  }
+
+  function finishClose() {
+    state.panelOpen = false;
+    setSheetVisible(0, true, false);
+    if (isWide()) {
+      var panel = $("#tool-panel");
+      panel.style.transform = "translateX(100%)";
+    }
+    window.setTimeout(function () {
+      if (!state.panelOpen) $("#tool-panel").hidden = true;
+    }, 280);
+    updateReopenPill();
+    updateExportAvailability();
+    updateHistoryButtons();
+    refitIfIdle();
+  }
+
+  function closePanel(force) {
+    if (!state.panelOpen) return;
+    if (!force && state.historyIndex > state.panelOpenIndex) {
+      showDialog({
+        title: "Discard changes?",
+        text: "Changes made in this session of the tool will be reverted.",
+        actions: [
+          { label: "Keep editing", value: false },
+          { label: "Discard", value: true, danger: true }
+        ]
+      }).then(function (result) {
+        if (!result.value) return;
+        historyAction("goto", state.panelOpenIndex).then(function () {
+          finishClose();
+        });
+      });
+      return;
+    }
+    finishClose();
+  }
+
+  function setPanelTab(tab) {
+    state.activeTab = tab;
+    state.lastTab = tab;
+    renderPanel();
+    scheduleRender();
+  }
+
+  function runInvert() {
+    if (state.busy > 0 || !state.projectId) return;
+    setBusy("Inverting…");
+    enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/invert", {});
+    }).then(function (summary) {
+      applySummary(summary);
+      return refreshMask();
+    }).catch(function (err) {
+      toast(err.message || "Invert failed");
+      return refreshMask();
+    }).then(function () {
+      clearBusy();
+    });
+  }
+
+  function runRemoveBackground() {
+    if (state.busy > 0 || !state.projectId) return;
+    var btn = $("#remove-bg-btn");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px"></span>';
+    }
+    setBusy("Removing background…");
+    enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/remove-background", {});
+    }).then(function (summary) {
+      applySummary(summary);
+      return refreshMask();
+    }).then(function () {
+      toast("Background removed");
+    }).catch(function (err) {
+      toast(err.message || "Background removal failed");
+      return refreshMask();
+    }).then(function () {
+      clearBusy();
+      if (state.activeTab === "remove") renderPanel();
+    });
+  }
+
+  function initSheetDrag() {
+    var panel = $("#tool-panel");
+    var drag = null;
+    function startDrag(event) {
+      if (isWide() || !state.panelOpen) return;
+      if (event.target.closest("button") || event.target.closest("input") || event.target.closest(".panel-body")) return;
+      drag = {
+        startY: event.clientY,
+        startVisible: state.sheetVisible,
+        lastY: event.clientY,
+        lastT: window.performance.now(),
+        velocity: 0
+      };
+      panel.style.transition = "none";
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onUp);
+    }
+    function onMove(event) {
+      if (!drag) return;
+      var now = window.performance.now();
+      var dt = now - drag.lastT;
+      if (dt > 0) drag.velocity = (event.clientY - drag.lastY) / dt;
+      drag.lastY = event.clientY;
+      drag.lastT = now;
+      var next = clamp(drag.startVisible - (event.clientY - drag.startY), 0, state.sheetExpanded);
+      setSheetVisible(next, false, false);
+    }
+    function onUp() {
+      if (!drag) return;
+      var snaps = sheetSnaps();
+      var target = snaps.length ? snaps[0] : 0;
+      var best = Infinity;
+      snaps.forEach(function (s) {
+        var d = Math.abs(s - state.sheetVisible);
+        if (d < best) { best = d; target = s; }
+      });
+      if (drag.velocity > 0.5) {
+        var up = snaps.filter(function (s) { return s > state.sheetVisible + 1; })[0];
+        if (up !== undefined) target = up;
+      } else if (drag.velocity < -0.5) {
+        var down = snaps.filter(function (s) { return s < state.sheetVisible - 1; }).pop();
+        if (down !== undefined) target = down;
+      }
+      drag = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      setSheetVisible(target, true, true);
+    }
+    $("#sheet-grab").addEventListener("pointerdown", startDrag);
+    $("#panel-header").addEventListener("pointerdown", startDrag);
+  }
+
+  function toImage(clientX, clientY) {
+    var rect = $("#overlay-canvas").getBoundingClientRect();
+    return [(clientX - rect.left - state.tx) / state.scale, (clientY - rect.top - state.ty) / state.scale];
+  }
+
+  function brushValueJS(d, r, h) {
+    if (h >= 1) return clamp(r - d + 0.5, 0, 1);
+    var s = clamp((d / r - h) / (1 - h), 0, 1);
+    return 1 - s * s * (3 - 2 * s);
+  }
+
+  function startBrush(clientX, clientY) {
+    var pt = toImage(clientX, clientY);
+    var g = {
+      type: "brush",
+      points: [pt],
+      cov: new Float32Array(state.width * state.height),
+      base: state.mask.slice(),
+      diameter: activeSize() / state.scale,
+      opacity: state.brush.opacity,
+      hardness: state.brush.hardness,
+      mode: activeMode()
+    };
+    state.gesture = g;
+    stampBrush(g, pt[0], pt[1]);
+  }
+
+  function stampBrush(g, cx, cy) {
+    var W = state.width;
+    var H = state.height;
+    var r = g.diameter / 2;
+    var h = clamp(g.hardness / 100, 0, 1);
+    var x0 = Math.max(0, Math.floor(cx - r - 1));
+    var x1 = Math.min(W, Math.ceil(cx + r + 1) + 1);
+    var y0 = Math.max(0, Math.floor(cy - r - 1));
+    var y1 = Math.min(H, Math.ceil(cy + r + 1) + 1);
+    if (x1 <= x0 || y1 <= y0) return;
+    for (var y = y0; y < y1; y += 1) {
+      var dy = y + 0.5 - cy;
+      for (var x = x0; x < x1; x += 1) {
+        var dx = x + 0.5 - cx;
+        var v = brushValueJS(Math.sqrt(dx * dx + dy * dy), r, h);
+        var idx = y * W + x;
+        if (v > g.cov[idx]) g.cov[idx] = v;
+      }
+    }
+    applyBrushRegion(g, x0, y0, x1, y1);
+  }
+
+  function applyBrushRegion(g, x0, y0, x1, y1) {
+    var W = state.width;
+    var strength = g.opacity / 100;
+    var orig = state.origAlpha;
+    var data = state.workImage.data;
+    for (var y = y0; y < y1; y += 1) {
+      for (var x = x0; x < x1; x += 1) {
+        var idx = y * W + x;
+        var s = g.cov[idx] * strength;
+        if (s <= 0) continue;
+        var a = g.base[idx];
+        var v = g.mode === "erase" ? a * (1 - s) : a + (orig[idx] - a) * s;
+        var val = clamp(Math.floor(v + 0.5), 0, 255);
+        state.mask[idx] = val;
+        data[idx * 4 + 3] = val;
+      }
+    }
+    state.workCtx.putImageData(state.workImage, 0, 0, x0, y0, x1 - x0, y1 - y0);
+    scheduleRender();
+  }
+
+  function cancelGesture() {
+    var g = state.gesture;
+    if (g && g.type === "brush") {
+      state.mask = g.base.slice();
+      buildWork();
+    }
+    state.gesture = null;
+  }
+
+  function startPan(event) {
+    state.gesture = { type: "pan", lastX: event.clientX, lastY: event.clientY };
+  }
+
+  function startPinch() {
+    var pts = Array.from(state.pointers.values());
+    if (pts.length < 2) return;
+    var a = pts[0];
+    var b = pts[1];
+    state.gesture = {
+      type: "pinch",
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2,
+      scale: state.scale,
+      tx: state.tx,
+      ty: state.ty
+    };
+  }
+
+  function updatePinch() {
+    var g = state.gesture;
+    if (!g || g.type !== "pinch") return;
+    var pts = Array.from(state.pointers.values());
+    if (pts.length < 2) return;
+    var a = pts[0];
+    var b = pts[1];
+    var rect = $("#overlay-canvas").getBoundingClientRect();
+    var dist = Math.hypot(a.x - b.x, a.y - b.y);
+    var midX = (a.x + b.x) / 2 - rect.left;
+    var midY = (a.y + b.y) / 2 - rect.top;
+    var factor = g.dist > 0 ? dist / g.dist : 1;
+    var minScale = 0.5 * state.fit.scale;
+    var maxScale = Math.max(minScale, 48);
+    var next = clamp(g.scale * factor, minScale, maxScale);
+    var ix = (g.midX - rect.left - g.tx) / g.scale;
+    var iy = (g.midY - rect.top - g.ty) / g.scale;
+    state.scale = next;
+    state.tx = midX - ix * next;
+    state.ty = midY - iy * next;
+    state.userMoved = true;
+    clampView();
+    applyView();
+  }
+
+  function finishBrush(g) {
+    var points = g.points.map(function (p) {
+      return [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+    });
+    var payload = {
+      mode: g.mode,
+      diameter: g.diameter,
+      opacity: g.opacity,
+      hardness: g.hardness,
+      points: points
+    };
+    state.canUndo = true;
+    state.canRedo = false;
+    state.historyIndex += 1;
+    updateHistoryButtons();
+    enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/stroke", payload);
+    }).then(function (summary) {
+      applySummary(summary);
+      updateRemovePreview();
+    }).catch(function (err) {
+      toast(err.message || "Stroke failed");
+      return refreshMask();
+    });
+  }
+
+  function finishAssist(g) {
+    var points = g.points.map(function (p) {
+      return [Math.round(p[0] * 100) / 100, Math.round(p[1] * 100) / 100];
+    });
+    var payload = {
+      method: "brush",
+      action: state.assist.action,
+      diameter: activeSize() / state.scale,
+      points: points
+    };
+    setBusy("Selecting…");
+    enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/assist", payload);
+    }).then(function (summary) {
+      applySummary(summary);
+      return refreshMask();
+    }).catch(function (err) {
+      toast(err.message || "Selection failed");
+      return refreshMask();
+    }).then(function () {
+      clearBusy();
+    });
+  }
+
+  function sendAssistTap(clientX, clientY) {
+    var pt = toImage(clientX, clientY);
+    var payload = {
+      method: "tap",
+      action: state.assist.action,
+      tolerance: state.assist.tolerance,
+      points: [[Math.round(pt[0] * 100) / 100, Math.round(pt[1] * 100) / 100]]
+    };
+    setBusy("Selecting…");
+    enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/assist", payload);
+    }).then(function (summary) {
+      applySummary(summary);
+      return refreshMask();
+    }).catch(function (err) {
+      toast(err.message || "Selection failed");
+      return refreshMask();
+    }).then(function () {
+      clearBusy();
+    });
+  }
+
+  function initPointer() {
+    var overlay = $("#overlay-canvas");
+    overlay.addEventListener("pointerdown", function (event) {
+      if (state.busy > 0 || state.view !== "editor") return;
+      if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
+      try { overlay.setPointerCapture(event.pointerId); } catch (err) { return; }
+      state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (state.pointers.size === 2) {
+        cancelGesture();
+        startPinch();
+        return;
+      }
+      if (state.pointers.size > 2) return;
+      if (event.button === 1 || state.spaceDown) {
+        startPan(event);
+        return;
+      }
+      if (state.activeTab === "assist" && state.assist.method === "tap") {
+        state.gesture = { type: "tap", startX: event.clientX, startY: event.clientY, moved: false };
+        return;
+      }
+      if (isBrushTool()) {
+        if (state.activeTab === "assist") {
+          state.gesture = { type: "assist", points: [toImage(event.clientX, event.clientY)] };
+        } else {
+          startBrush(event.clientX, event.clientY);
+        }
+        scheduleRender();
+      }
+    });
+    overlay.addEventListener("pointermove", function (event) {
+      if (state.pointers.has(event.pointerId)) {
+        state.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+      var rect = overlay.getBoundingClientRect();
+      state.cursor = { x: event.clientX - rect.left, y: event.clientY - rect.top, visible: true };
+      var g = state.gesture;
+      if (g && g.type === "pinch") {
+        updatePinch();
+        return;
+      }
+      if (!g) {
+        scheduleRender();
+        return;
+      }
+      if (g.type === "pan") {
+        state.tx += event.clientX - g.lastX;
+        state.ty += event.clientY - g.lastY;
+        g.lastX = event.clientX;
+        g.lastY = event.clientY;
+        state.userMoved = true;
+        clampView();
+        applyView();
+        return;
+      }
+      if (g.type === "tap") {
+        if (Math.hypot(event.clientX - g.startX, event.clientY - g.startY) > 6) g.moved = true;
+        return;
+      }
+      var events = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
+      if (!events || events.length === 0) events = [event];
+      for (var i = 0; i < events.length; i += 1) {
+        var ev = events[i];
+        var pt = toImage(ev.clientX, ev.clientY);
+        if (g.type === "brush") {
+          var last = g.points[g.points.length - 1];
+          var step = Math.max(0.75, 0.1 * g.diameter);
+          var len = Math.hypot(pt[0] - last[0], pt[1] - last[1]);
+          var k = Math.max(1, Math.ceil(len / step));
+          for (var j = 1; j <= k; j += 1) {
+            var t = j / k;
+            stampBrush(g, last[0] + (pt[0] - last[0]) * t, last[1] + (pt[1] - last[1]) * t);
+          }
+          g.points.push(pt);
+        } else if (g.type === "assist") {
+          g.points.push(pt);
+        }
+      }
+      scheduleRender();
+    });
+    function endPointer(event) {
+      var g = state.gesture;
+      state.pointers.delete(event.pointerId);
+      if (g && g.type === "pinch") {
+        if (state.pointers.size < 2) state.gesture = null;
+        return;
+      }
+      if (!g) return;
+      if (g.type === "brush") {
+        state.gesture = null;
+        finishBrush(g);
+        return;
+      }
+      if (g.type === "assist") {
+        state.gesture = null;
+        finishAssist(g);
+        return;
+      }
+      if (g.type === "tap") {
+        state.gesture = null;
+        if (!g.moved) sendAssistTap(g.startX, g.startY);
+        if (event.pointerType !== "mouse") state.cursor = null;
+        scheduleRender();
+        return;
+      }
+      state.gesture = null;
+      if (event.pointerType !== "mouse") state.cursor = null;
+      scheduleRender();
+    }
+    overlay.addEventListener("pointerup", endPointer);
+    overlay.addEventListener("pointercancel", function (event) {
+      var g = state.gesture;
+      state.pointers.delete(event.pointerId);
+      if (g && (g.type === "brush" || g.type === "assist" || g.type === "tap")) cancelGesture();
+      else state.gesture = null;
+    });
+    overlay.addEventListener("pointerleave", function () {
+      if (!state.gesture) {
+        state.cursor = null;
+        scheduleRender();
+      }
+    });
+    overlay.addEventListener("wheel", function (event) {
+      if (state.view !== "editor") return;
+      event.preventDefault();
+      var rect = overlay.getBoundingClientRect();
+      zoomAt(event.clientX - rect.left, event.clientY - rect.top, Math.exp(-event.deltaY * 0.0015));
+    }, { passive: false });
+    overlay.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+  }
+
+  function historyAction(action, index) {
+    if (state.busy > 0 || !state.projectId) return Promise.resolve();
+    var body = { action: action };
+    if (action === "goto") body.index = index;
+    return enqueue(function () {
+      return postJson("/api/projects/" + state.projectId + "/history", body);
+    }).then(function (summary) {
+      applySummary(summary);
+      return refreshMask();
+    }).catch(function (err) {
+      toast(err.message || "History failed");
+      return refreshMask();
+    });
+  }
+
+  function nudgeSize(delta) {
+    var id = state.activeTab === "assist" ? "assist-size" : "brush-size";
+    var apply = sliderUpdaters[id];
+    if (!apply) return;
+    var current = state.activeTab === "assist" ? state.assist.size : state.brush.size;
+    apply(current + delta, false);
+  }
+
+  function renameProject() {
+    showDialog({
+      title: "Rename project",
+      input: true,
+      inputValue: state.project ? state.project.name : "",
+      inputLabel: "Project name",
+      actions: [
+        { label: "Cancel", value: false },
+        { label: "Save", value: true, primary: true }
+      ]
+    }).then(function (result) {
+      if (!result.value) return;
+      var name = (result.input || "").trim();
+      if (name.length < 1 || name.length > 120) {
+        toast("Name must be between 1 and 120 characters");
+        return;
+      }
+      api("/api/projects/" + state.projectId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name })
+      }).then(function (summary) {
+        applySummary(summary);
+        toast("Project renamed");
+      }).catch(function (err) {
+        toast(err.message || "Rename failed");
+      });
+    });
+  }
+
+  function confirmReset() {
+    showDialog({
+      title: "Reset all edits?",
+      text: "Every erased or restored area will return to the original image.",
+      actions: [
+        { label: "Cancel", value: false },
+        { label: "Reset", value: true, danger: true }
+      ]
+    }).then(function (result) {
+      if (!result.value) return;
+      setBusy("Resetting…");
+      enqueue(function () {
+        return postJson("/api/projects/" + state.projectId + "/reset", {});
+      }).then(function (summary) {
+        applySummary(summary);
+        return refreshMask();
+      }).then(function () {
+        toast("Edits reset");
+      }).catch(function (err) {
+        toast(err.message || "Reset failed");
+        return refreshMask();
+      }).then(function () {
+        clearBusy();
+      });
+    });
+  }
+
+  function confirmDeleteProject() {
+    showDialog({
+      title: "Delete this project?",
+      text: "This permanently removes the project and its edit history.",
+      actions: [
+        { label: "Cancel", value: false },
+        { label: "Delete", value: true, danger: true }
+      ]
+    }).then(function (result) {
+      if (!result.value) return;
+      api("/api/projects/" + state.projectId, { method: "DELETE" }).then(function () {
+        toast("Project deleted");
+        window.history.pushState({}, "", "/");
+        showStart();
+      }).catch(function (err) {
+        toast(err.message || "Delete failed");
+      });
+    });
+  }
+
+  function openMoreMenu() {
+    openPopover($("#more-btn"), [
+      { label: "Rename project", value: "rename", icon: ICON.pencil },
+      { label: "Replace image", value: "replace", icon: ICON.image },
+      { heading: "Preview background" },
+      { label: "Checkerboard", value: "bg-checker", icon: ICON.checker, checked: state.previewBg === "checker" },
+      { label: "White", value: "bg-white", icon: ICON.white, checked: state.previewBg === "white" },
+      { label: "Black", value: "bg-black", icon: ICON.black, checked: state.previewBg === "black" },
+      { label: "Green", value: "bg-green", icon: ICON.green, checked: state.previewBg === "green" },
+      { sep: true },
+      { label: "Reset all edits", value: "reset", icon: ICON.reset },
+      { label: "Delete project", value: "delete", icon: ICON.trash, danger: true }
+    ], function (value) {
+      if (value === "rename") renameProject();
+      else if (value === "replace") $("#file-input").click();
+      else if (value.indexOf("bg-") === 0) {
+        state.previewBg = value.slice(3);
+        savePreviewBg();
+        checkerPattern = null;
+        scheduleRender();
+      } else if (value === "reset") confirmReset();
+      else if (value === "delete") confirmDeleteProject();
+    }, "right");
+  }
+
+  function closeExport() {
+    $("#export-panel").hidden = true;
+    document.removeEventListener("pointerdown", onDocDown, true);
+  }
+
+  function onDocDown(event) {
+    var panel = $("#export-panel");
+    if (panel.hidden) return;
+    if (!panel.contains(event.target) && event.target !== $("#export-btn") && !$("#export-btn").contains(event.target)) {
+      closeExport();
+    }
+  }
+
+  function renderExportPanel() {
+    var panel = $("#export-panel");
+    panel.innerHTML = "";
+    var title = document.createElement("h2");
+    title.textContent = "Export";
+    panel.appendChild(title);
+    var dims = document.createElement("div");
+    dims.className = "export-dims";
+    dims.textContent = state.width + " × " + state.height + " px";
+    panel.appendChild(dims);
+    var seg = document.createElement("div");
+    seg.className = "segmented";
+    seg.style.gridTemplateColumns = "repeat(3,1fr)";
+    seg.setAttribute("role", "tablist");
+    seg.setAttribute("aria-label", "Format");
+    [["png", "PNG"], ["webp", "WEBP"], ["jpeg", "JPG"]].forEach(function (pair) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seg-item";
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", state.exportFormat === pair[0] ? "true" : "false");
+      btn.textContent = pair[1];
+      btn.addEventListener("click", function () {
+        state.exportFormat = pair[0];
+        renderExportPanel();
+      });
+      seg.appendChild(btn);
+    });
+    panel.appendChild(seg);
+    if (state.exportFormat !== "png") {
+      var qWrap = document.createElement("div");
+      qWrap.appendChild(buildSlider("export-quality", "Quality", 1, 100, state.exportQuality, "Quality", function (v) {
+        state.exportQuality = v;
+      }));
+      panel.appendChild(qWrap);
+    }
+    if (state.exportFormat === "jpeg") {
+      var row = document.createElement("div");
+      row.className = "export-row";
+      var lab = document.createElement("span");
+      lab.className = "field-label";
+      lab.textContent = "Background";
+      var color = document.createElement("input");
+      color.type = "color";
+      color.value = state.exportBg;
+      color.setAttribute("aria-label", "Background color");
+      color.addEventListener("input", function () { state.exportBg = color.value; });
+      var colorRow = document.createElement("div");
+      colorRow.className = "color-field";
+      colorRow.appendChild(color);
+      row.appendChild(lab);
+      row.appendChild(colorRow);
+      panel.appendChild(row);
+    }
+    var nameRow = document.createElement("div");
+    nameRow.className = "export-row";
+    var nameLabel = document.createElement("span");
+    nameLabel.className = "field-label";
+    nameLabel.textContent = "File name";
+    var nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.className = "text-field";
+    nameInput.maxLength = 120;
+    nameInput.value = state.exportName || "";
+    nameInput.setAttribute("aria-label", "File name");
+    nameInput.addEventListener("input", function () { state.exportName = nameInput.value; });
+    nameRow.appendChild(nameLabel);
+    nameRow.appendChild(nameInput);
+    panel.appendChild(nameRow);
+    var actions = document.createElement("div");
+    actions.className = "export-actions";
+    var download = document.createElement("button");
+    download.type = "button";
+    download.className = "btn btn-primary";
+    download.id = "download-btn";
+    download.textContent = "Download";
+    download.addEventListener("click", doExport);
+    actions.appendChild(download);
+    if (state.canShare) {
+      var share = document.createElement("button");
+      share.type = "button";
+      share.className = "btn btn-outline";
+      share.textContent = "Share";
+      share.addEventListener("click", doShare);
+      actions.appendChild(share);
+    }
+    panel.appendChild(actions);
+  }
+
+  function exportUrl() {
+    var params = new URLSearchParams();
+    params.set("format", state.exportFormat);
+    params.set("quality", String(state.exportQuality));
+    params.set("background", state.exportBg.replace("#", ""));
+    params.set("filename", state.exportName || (state.project ? state.project.name : "image"));
+    return "/api/projects/" + state.projectId + "/export?" + params.toString();
+  }
+
+  function exportFilename(response) {
+    var disposition = response.headers.get("Content-Disposition") || "";
+    var match = /filename\*=UTF-8''([^;]+)/.exec(disposition);
+    if (match) {
+      try { return decodeURIComponent(match[1]); } catch (err) { return match[1]; }
+    }
+    var ext = state.exportFormat === "jpeg" ? "jpg" : state.exportFormat;
+    return (state.exportName || "image") + "." + ext;
+  }
+
+  function doExport() {
+    var btn = $("#download-btn");
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px"></span>';
+    }
+    setBusy("Exporting…");
+    fetch(exportUrl()).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          throw new Error(data && data.detail ? data.detail : "Export failed");
+        });
+      }
+      return res.blob().then(function (blob) {
+        var filename = exportFilename(res);
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+        return blob;
+      });
+    }).catch(function (err) {
+      toast(err.message || "Export failed");
+    }).then(function () {
+      clearBusy();
+      if (!$("#export-panel").hidden) renderExportPanel();
+    });
+  }
+
+  function doShare() {
+    var btn = $("#download-btn");
+    if (btn) btn.disabled = true;
+    setBusy("Preparing…");
+    fetch(exportUrl()).then(function (res) {
+      if (!res.ok) throw new Error("Export failed");
+      return res.blob();
+    }).then(function (blob) {
+      var ext = state.exportFormat === "jpeg" ? "jpg" : state.exportFormat;
+      var name = (state.exportName || "image") + "." + ext;
+      var file = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        return navigator.share({ files: [file], title: name });
+      }
+      return null;
+    }).catch(function (err) {
+      toast(err && err.message ? err.message : "Share failed");
+    }).then(function () {
+      clearBusy();
+      if (!$("#export-panel").hidden) renderExportPanel();
+    });
+  }
+
+  function openExport() {
+    if ($("#export-btn").disabled) return;
+    renderExportPanel();
+    $("#export-panel").hidden = false;
+    document.addEventListener("pointerdown", onDocDown, true);
+  }
+
+  function goHome() {
+    closePopover();
+    closeExport();
+    if (state.panelOpen) {
+      state.panelOpen = false;
+      setSheetVisible(0, true, false);
+    }
+    state.gesture = null;
+    state.pointers.clear();
+    window.history.pushState({}, "", "/");
+    showStart();
+  }
+
+  function routeFromLocation() {
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get("projectId");
+    if (id && /^[0-9a-f]{24}$/.test(id)) {
+      if (state.projectId !== id) openProject(id, false);
+      return;
+    }
+    if (state.view === "editor") showStart();
+  }
+
+  function initKeyboard() {
+    document.addEventListener("keydown", function (event) {
+      var meta = event.ctrlKey || event.metaKey;
+      if (meta && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) historyAction("redo");
+        else historyAction("undo");
+        return;
+      }
+      if (meta && event.key.toLowerCase() === "y") {
+        event.preventDefault();
+        historyAction("redo");
+        return;
+      }
+      if (event.key === "Escape") {
+        if (popoverEl) {
+          closePopover();
+          return;
+        }
+        if (!$("#export-panel").hidden) {
+          closeExport();
+          return;
+        }
+        return;
+      }
+      if (state.view !== "editor") return;
+      var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : "";
+      if (tag === "input" || tag === "textarea") return;
+      if (event.key === "[") {
+        event.preventDefault();
+        nudgeSize(-5);
+        return;
+      }
+      if (event.key === "]") {
+        event.preventDefault();
+        nudgeSize(5);
+        return;
+      }
+      if (event.key === "0") {
+        event.preventDefault();
+        applyFit();
+        return;
+      }
+      if (event.code === "Space") {
+        state.spaceDown = true;
+        event.preventDefault();
+      }
+    });
+    document.addEventListener("keyup", function (event) {
+      if (event.code === "Space") state.spaceDown = false;
+    });
+  }
+
+  function initDropZone() {
+    var area = $("#drop-area");
+    var depth = 0;
+    window.addEventListener("dragenter", function (event) {
+      if (!event.dataTransfer) return;
+      event.preventDefault();
+      depth += 1;
+      if (state.view === "start") area.classList.add("drag");
+    });
+    window.addEventListener("dragover", function (event) {
+      if (!event.dataTransfer) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    });
+    window.addEventListener("dragleave", function () {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) area.classList.remove("drag");
+    });
+    window.addEventListener("drop", function (event) {
+      if (!event.dataTransfer) return;
+      event.preventDefault();
+      depth = 0;
+      area.classList.remove("drag");
+      var files = event.dataTransfer.files;
+      if (files && files.length) uploadFiles(files);
+    });
+  }
+
+  function init() {
+    loadPrefs();
+    applyTheme();
+    var scheme = window.matchMedia("(prefers-color-scheme: light)");
+    if (scheme.addEventListener) scheme.addEventListener("change", applyTheme);
+    updateOrientation();
+    window.addEventListener("resize", function () {
+      updateOrientation();
+      if (state.view === "editor") {
+        resizeCanvases();
+        if (state.panelOpen) {
+          measureSheet();
+          setSheetVisible(isWide() ? 0 : Math.min(225, state.sheetExpanded), false, false);
+        }
+        refitIfIdle();
+      }
+    });
+    window.addEventListener("orientationchange", function () {
+      window.setTimeout(function () {
+        updateOrientation();
+        if (state.view === "editor") {
+          resizeCanvases();
+          refitIfIdle();
+        }
+      }, 120);
+    });
+    $("#upload-btn").addEventListener("click", function () { $("#file-input").click(); });
+    $("#file-input").addEventListener("change", function (event) {
+      var files = event.target.files;
+      uploadFiles(files);
+      event.target.value = "";
+    });
+    window.addEventListener("paste", function (event) {
+      if (!event.clipboardData) return;
+      var items = event.clipboardData.items;
+      var files = [];
+      for (var i = 0; i < items.length; i += 1) {
+        if (items[i].kind === "file") {
+          var file = items[i].getAsFile();
+          if (file) files.push(file);
+        }
+      }
+      if (files.length) {
+        event.preventDefault();
+        uploadFiles(files);
+      }
+    });
+    initDropZone();
+    $("#home-btn").addEventListener("click", goHome);
+    $("#undo-btn").addEventListener("click", function () { historyAction("undo"); });
+    $("#redo-btn").addEventListener("click", function () { historyAction("redo"); });
+    $("#more-btn").addEventListener("click", openMoreMenu);
+    $("#export-btn").addEventListener("click", openExport);
+    $("#panel-close").addEventListener("click", function () { closePanel(false); });
+    $("#apply-btn").addEventListener("click", function () { closePanel(false); });
+    $("#reopen-pill").addEventListener("click", function () { openPanel(state.lastTab, true); });
+    $("#fit-btn").addEventListener("click", function () { applyFit(); });
+    initSheetDrag();
+    initPointer();
+    initKeyboard();
+    if (typeof ResizeObserver !== "undefined") {
+      var observer = new ResizeObserver(function () {
+        if (state.view === "editor") {
+          resizeCanvases();
+          if (state.panelOpen) {
+            measureSheet();
+            setSheetVisible(isWide() ? 0 : Math.min(225, state.sheetExpanded), false, false);
+          }
+          refitIfIdle();
+        }
+      });
+      observer.observe($("#viewport"));
+    }
+    window.addEventListener("popstate", function () { routeFromLocation(); });
+    if ("serviceWorker" in navigator) {
+      try {
+        navigator.serviceWorker.register("/sw.js").catch(function () { return undefined; });
+      } catch (err) {
+        return;
+      }
+    }
+    state.canShare = !!(navigator.canShare && navigator.share);
+    routeFromLocation();
+    loadRecents();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
